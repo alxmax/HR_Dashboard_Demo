@@ -1,10 +1,8 @@
 # HR Dashboard
 
-[![CI](https://github.com/alxmax/HR_Dashboard_Demo/actions/workflows/ci.yml/badge.svg)](https://github.com/alxmax/HR_Dashboard_Demo/actions/workflows/ci.yml)
+**[▶ Live demo](https://alxmax.github.io/HR_Dashboard_Demo/dashboard_demo.html)** · [Architecture](https://alxmax.github.io/HR_Dashboard_Demo/arhitectura.html) · [Run locally](#run-from-a-clean-checkout) · [![CI](https://github.com/alxmax/HR_Dashboard_Demo/actions/workflows/ci.yml/badge.svg)](https://github.com/alxmax/HR_Dashboard_Demo/actions/workflows/ci.yml)
 
 **HR analytics end to end: a Python ML pipeline (attrition risk, team-health clustering, email intake) feeding a bilingual, single-file dashboard.**
-
-**[▶ Live demo](https://alxmax.github.io/HR_Dashboard_Demo/dashboard_demo.html)** · [Architecture](https://alxmax.github.io/HR_Dashboard_Demo/arhitectura.html) · [Run locally](#run-from-a-clean-checkout)
 
 ![Dashboard overview](docs/img/dashboard.png)
 
