@@ -1075,7 +1075,7 @@ def orphan_code_files(code_root, covered, reqs_dir=None):  # implements: REQ-ORP
     `covered` is the rel-path set already linked (membership tags + `verifies:`
     coverage), derived from the caller's existing scans so this adds no second tag
     scan. Walk discipline matches scan_members: honors `.reqmapignore`, prunes noise.
-    Warn-only at ANY flag combination (the REQ-COVERAGE-029 Senate audit capped
+    Warn-only at ANY flag combination (REQ-COVERAGE-029 caps
     coverage signals at advisory — a hard gate makes hollow tags the way to pass CI)."""
     ignore = load_ignore(code_root, reqs_dir)
     out = []
@@ -1717,7 +1717,7 @@ def cmd_check(reqs, members, reqs_dir, update_lock, code_root=".", strict=False,
 
     # Coverage erosion: a sizeable program file with no requirement link implements
     # behavior no requirement describes. Plain warn — NEVER strict-promoted (the
-    # REQ-COVERAGE-029 Senate audit capped coverage at advisory).  # implements: REQ-ORPHANCODE-034
+    # REQ-COVERAGE-029 caps coverage at advisory).  # implements: REQ-ORPHANCODE-034
     covered = {fp for hits in full_members.values() for (_role, fp, _ln) in hits}
     covered.update(fp for acs in ac_cover.values()
                    for locs in acs.values() for (fp, _ln) in locs)
@@ -3481,7 +3481,7 @@ def _link_sync_errors(reqs, members):
     without a second, independently-maintained walk of `members`. Deliberately
     narrow: this does NOT catch a value changed with no supporting tag at all
     (nothing points at it, so there is no dangling reference and no missing-
-    implements) — see RM-6 / Senate run reqmap-health-gate-cleanliness."""
+    implements) — see RM-6."""
     errs = []
     cap_ids = set(reqs)
     for cap in members:
@@ -3536,7 +3536,7 @@ def cmd_health(reqs, members, reqs_dir, as_json=False, as_badge=False, code_root
     the count of `gate`'s own ERROR-level link-sync problems (dangling tags,
     enforced-status requirements with no `implements:` member), so a 100/100
     reading here can no longer coexist with an unseen `gate` failure — see
-    RM-6 (Senate run reqmap-health-gate-cleanliness). This does NOT detect a
+    RM-6. This does NOT detect a
     value changed with no tag at all; that class of drift needs a sourced/
     `validated-against:` convention on the changed file, which is out of
     scope for this signal."""
@@ -4491,8 +4491,7 @@ SITE_TEMPLATE = """\
       run (nav links, stats band, commands grid, layer model) — never stale.
     • Everything else is AUTHORED prose, preserved across regenerations.
   Self-contained: no CDN, no network. Plain anchor links (no file:// iframes).
-  Diagram is link-only (no builder coupling). Applies the Senate
-  (2026-06-14, MODIFY) blocking conditions.
+  Diagram is link-only (no builder coupling).
   ============================================================================
 -->
 <style>
@@ -4729,7 +4728,7 @@ SITE_TEMPLATE = """\
 
 <footer>
   Prototype of <code>reqmap.py site</code> · hybrid (engine links + data / authored prose) ·
-  self-contained, no network, no <code>file://</code> iframes · Senate 2026-06-14 verdict <strong>MODIFY</strong> conditions applied.
+  self-contained, no network, no <code>file://</code> iframes.
 </footer>
 
 </body>
