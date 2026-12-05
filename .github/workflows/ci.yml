@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Build pipeline (run 1)
+        run: python scripts/build_people_analytics.py
+      - run: cp -r data /tmp/run1
+      - name: Build pipeline (run 2)
+        run: python scripts/build_people_analytics.py
+      - name: Determinism check
+        run: diff -r -x time_off_audit.jsonl /tmp/run1 data
