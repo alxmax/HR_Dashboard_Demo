@@ -1,7 +1,22 @@
 # HR Dashboard
 
+**HR analytics end to end: a Python ML pipeline (attrition risk, team-health clustering, email intake) feeding a bilingual, single-file dashboard.**
+
+**[▶ Live demo](https://alxmax.github.io/HR_Dashboard_Demo/dashboard_demo.html)** · [Architecture](https://alxmax.github.io/HR_Dashboard_Demo/arhitectura.html) · [Run locally](#run-from-a-clean-checkout)
+
+![Dashboard overview](docs/img/dashboard.png)
+
 Self-contained HR analytics dashboard with a real Python pipeline behind it.
-Double-click `dashboard_demo.html` to open — no server, no build step.
+Double-click `dashboard_demo.html` to open — no server, no build step. All data is mock.
+
+## Decisions I made
+
+- **Deterministic pipeline, enforced in CI.** Every model has a fixed `random_state`, every JSON is written with `sort_keys=True`, and CI runs the pipeline twice and fails if the output differs.
+- **Single-file, offline dashboard.** No framework, no bundler, no `fetch()`: data is inlined, so it opens by double-click under `file://` and hosts free on GitHub Pages.
+- **Unsupervised ML that fits the data.** With no labelled attrition history, IsolationForest flags outliers on six signals (tenure, pay ratio, performance, time since review, promotions, training hours); KMeans groups teams by health.
+- **Idempotent email intake.** Rows are keyed by a hash of the message-id, so re-running never duplicates a leave request; the inbox provider is an interface, ready for Gmail or Microsoft Graph.
+- **Built for a non-technical reader.** EN/RO toggle, light/dark theme, a Legend tab with plain-language definitions, and a drill-down behind every number.
+- **AI-agent ready.** An MCP server stub exposes the HR data as resources and tools.
 
 ## What this is
 
@@ -76,9 +91,9 @@ Two runs from a clean state produce byte-identical output. Fixed `random_state` 
 
 The dashboard's **Inbox & Automation** tab surfaces the resulting state — recent intake, parser-flagged items needing review, and people whose missing time logs don't line up with a known leave.
 
-## Tech stack
+## Stack
 
-Python 3.11 · pandas · scikit-learn · vanilla HTML / CSS / JS (no framework, no build step)
+Python 3.11 · pandas · scikit-learn · vanilla HTML / CSS / JS (no framework, no build step) · Model Context Protocol (MCP) · GitHub Actions · GitHub Pages
 
 ## Repository layout
 
