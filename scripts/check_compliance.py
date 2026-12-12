@@ -104,7 +104,7 @@ def build_compliance() -> dict:
         "n_expiring": sum(1 for r in records if r["overall_cert_status"] == "expiring"),
         "n_compliant": sum(1 for r in records if r["overall_cert_status"] == "valid"),
         "n_overtime": sum(1 for r in records if r["overtime_flag"]),
-        "n_missing_first_aid": sum(
+        "n_first_aid_not_required": sum(
             1 for r in records
             for c in r["certifications"]
             if c["kind"] == "First aid" and c["status"] == "not_required"

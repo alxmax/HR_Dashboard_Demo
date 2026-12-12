@@ -1,29 +1,37 @@
 {
-  "_schema": 1,
+  "_schema": 2,
   "members": {
+    "API-TIME-OFF-011": {
+      "api/_time_off.py": "8b1ef03451ef68675ed71c49c887bcf50004cb2b99151e6068a82e6d9f95e169"
+    },
+    "DB-TIME-OFF-STORE-012": {
+      "db/001_time_off_requests.sql": "f9f4c908fa66b7ad8d54255f0ea5a709739f44367f79854e94611f12f2d422e6",
+      "db/migrate.py": "3e1822505c30a8d8ed91e97f50a533a382ea0bc319e51f4fcf28c1e0f57a61c9"
+    },
     "MCP-SERVER-009": {
-      "scripts/mcp_server.py": "12141f2abe472b42099125059471cfae732dc57f9fd7db95ab142116810a14fb"
+      "scripts/mcp_server.py": "7f4c7ceee7caf520a6dca01a331381560553bc784cb9047da157d3f2f5bb967a"
     },
     "PIPE-ATTRITION-003": {
-      "scripts/score_attrition_risk.py": "7a8e09579950a466c510223298d5a4cd15d456d65557e33e290ec0715a04e92f"
+      "scripts/attrition_model.py": "8343f86d403d43ac32d0856ff4d85bc515d99c80d4b759ab12ecd978f56c249e",
+      "scripts/score_attrition_risk.py": "82cb77e7c0627e04d52f17051d068b257c83a9491c8998d7495e56131fe1a187"
     },
     "PIPE-CALENDAR-007": {
-      "scripts/sync_calendar.py": "27cd0b1fdab020f6e2926d7eeda1c3fdcabc62209e470773c96d80dfd211f6c9"
+      "scripts/sync_calendar.py": "96e70335111bdd7ec8214e01ba5376d01c3a6d74d2748c9cee59b4126a73ab8b"
     },
     "PIPE-CLUSTER-004": {
       "scripts/cluster_team_health.py": "f1ef21c594488289f266d255b824c905d9a20dc061c7ca51e5ea9287ff9ac4d5"
     },
     "PIPE-COMPLIANCE-005": {
-      "scripts/check_compliance.py": "3df71f5c0afe74cbe1c4a874f7ff4914d2bc0b796295fac3818fbd0285605772"
+      "scripts/check_compliance.py": "858494412cdce912d3c5883d65ec153cf4c23b7fda070203fca9c1b52ede8ff7"
     },
     "PIPE-EMAIL-INTAKE-006": {
-      "scripts/ingest_emails.py": "d2f9103ec73a0174109e751f4e74ba90a6dea047260e25a5a0b542aa5d1367fd"
+      "scripts/ingest_emails.py": "f9dcbc77e7c3edf805964e62d5585f5903f9a46f810040d34343861ac5ac65e3"
     },
     "PIPE-INGEST-HR-001": {
-      "scripts/ingest_hr.py": "54d1271475b95d4a1158dc59ecb4cd812c30f1fb40838bdbb5712484bc25624f"
+      "scripts/ingest_hr.py": "0405a50fec85bddaecc3efaa7cfc553b118fa4e215a2e986f87736caf9d6f46b"
     },
     "PIPE-ORCHESTRATOR-008": {
-      "scripts/build_people_analytics.py": "98d42ff3ff4334e17762e38847707865a169e1b6c1d73ed32999142d61ad0f10"
+      "scripts/build_people_analytics.py": "050f1d30447dd032139afd3c101b6f8a59b8205cdf5b5667bc5a4c9f3f56b307"
     },
     "PIPE-TEAM-METRICS-002": {
       "scripts/compute_team_metrics.py": "80c20678d8ff5221b0156cad7a6d1e11e512efc0766b4082c2bf3935ef050c15"

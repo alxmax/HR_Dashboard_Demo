@@ -31,7 +31,7 @@ API (FastAPI, deployed on Vercel as `api/index.py`): `pip install -r requirement
 sample_data/*.csv  →  scripts/*.py  →  data/*.json + data/time_off.csv  →  dashboard_demo.html
                                                                           (data inlined as JS constants)
                                        scripts/mcp_server.py             →  MCP server stub
-                                                                             (exposes 6 resources + 7 tools)
+                                                                             (exposes 6 resources + 4 tools)
 ```
 
 - **`dashboard_demo.html`** is intentionally **self-contained**. All data is hard-coded into the JS constants at the top of the `<script>` block. The Python pipeline maintains the CSVs and JSON artifacts in `data/`, but the dashboard does *not* fetch them at runtime. This is the "double-click works" requirement.

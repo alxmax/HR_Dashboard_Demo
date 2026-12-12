@@ -1,3 +1,4 @@
+# implements: DB-TIME-OFF-STORE-012
 """Apply db/*.sql in filename order. Every file is idempotent.
 
 The API calls ``apply()`` once per cold start, so a new database (production or

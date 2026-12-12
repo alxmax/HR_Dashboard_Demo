@@ -28,7 +28,7 @@ A people-operations dashboard built as a portfolio piece. It demonstrates:
 - Two AI modules — **attrition risk** (IsolationForest) and **team-health clustering** (KMeans)
 - An **email-automation workflow** — incoming leave requests are parsed and written to a CSV that the dashboard consumes
 - An **Outlook calendar sidebar** — full-month view with meeting integration; teal for training days, gold intensity gradient for busy/light days
-- An **MCP server stub** (`scripts/mcp_server.py`) — exposes 6 HR data resources + 7 tools (4 query + 3 action) following the Model Context Protocol standard
+- An **MCP server stub** (`scripts/mcp_server.py`) — exposes 6 HR data resources + 4 query tools following the Model Context Protocol standard (3 action tools are designed, not implemented)
 - A **single-file dashboard** with full drill-down, light/dark theme, English/Romanian toggle, and zero external runtime dependencies
 - A bilingual **architecture explainer page** (`arhitectura.html`) — pipeline diagram, automation stages, and MCP layer in one page
 
@@ -124,7 +124,7 @@ The dashboard's **Inbox & Automation** tab surfaces the resulting state — rece
 │   ├── cluster_team_health.py
 │   ├── check_compliance.py
 │   ├── ingest_emails.py
-│   ├── mcp_server.py               # MCP server stub (6 resources + 7 tools)
+│   ├── mcp_server.py               # MCP server stub (6 resources + 4 tools)
 │   └── build_people_analytics.py
 └── data/                           # generated artifacts
     ├── employees.json

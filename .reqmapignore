@@ -1,12 +1,10 @@
 # The vendored engine carries its own implements: self-tags — never scan it.
 scripts/reqmap.py
+scripts/reqmap_engine/**
 scripts/_map_viewer.html
 
 # Python bytecode
 *__pycache__*
-
-# Skill scratch state, not project code
-.superpowers/*
 
 # Generated pipeline artifacts (rebuilt by build_people_analytics.py)
 data/*
@@ -14,3 +12,11 @@ data/*
 # Engine-generated viewer bundle - carries the plugin own requirement data,
 # whose literal role: strings would otherwise scan as phantom members.
 docs/map.html
+
+# Local worktrees and gitignored notes: not project code
+.worktrees/**
+.claude/worktrees/**
+docs/local/**
+
+# CI configuration: infrastructure, not a product capability
+.github/**

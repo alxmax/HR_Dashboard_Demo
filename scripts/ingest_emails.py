@@ -229,22 +229,28 @@ def _build_employee_lookup() -> dict[str, dict]:
 def _match_employee(sender: str, lookup: dict[str, dict]) -> dict | None:
     """Match by email local-part against the directory.
 
+    Returns ``None`` when no employee matches, or when the loose surname match
+    finds more than one employee: an ambiguous sender goes to review instead of
+    silently taking whichever employee iterates first.
+
     Production version: also look up by ``From`` display name, SSO email,
     or a recognized-alias table.
     """
     local = sender.split("@")[0].lower().replace("-", ".").replace("_", ".")
     if "@" in sender and not sender.endswith("@company.ro"):
         return None  # only trust internal domain
-    candidates = [local, local.replace(".", ""), local + ".x"]
+    candidates = [local, local.replace(".", "")]
     for key in candidates:
         if key in lookup:
             return lookup[key]
     # Loose match: any lookup key whose first dot-segment matches sender's last segment
     last = local.split(".")[-1]
-    for key, val in lookup.items():
-        if key.endswith("." + last) or key.split(".")[-1] == last:
-            return val
-    return None
+    matches = {
+        val["emp_id"]: val
+        for key, val in lookup.items()
+        if key.endswith("." + last) or key.split(".")[-1] == last
+    }
+    return next(iter(matches.values())) if len(matches) == 1 else None
 
 
 def parse(msg: InboxMessage, emp_lookup: dict[str, dict]) -> ParsedLeave:

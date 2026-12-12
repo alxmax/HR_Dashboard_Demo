@@ -1,11 +1,245 @@
 {
-  "engine_version": "2026-08-17.2",
+  "engine_version": "2026-12-04.1",
   "repo": "alxmax/HR_Dashboard_Demo",
   "nodes": [
     {
+      "id": "API-READ-SCORE-010",
+      "layer": "feature",
+      "level": "code",
+      "status": "confirmed",
+      "area": "API",
+      "title": "Read endpoints and live attrition scoring",
+      "intent": "`GET` endpoints return the pipeline's JSON artifacts unchanged. `POST /api/score` scores one employee against the model the pipeline trained and exported.",
+      "contract": [
+        "`GET /api/health` returns `{\"status\": \"ok\"}` with status 200.",
+        "`GET /api/employees` returns `data/employees.json` unchanged, and `GET /api/teams` returns `data/teams.json` unchanged.",
+        "`GET /api/employees/{emp_id}` returns that employee, or status 404 when no employee has that id.",
+        "`POST /api/score` accepts exactly the six model features; an unknown or missing field, or a value outside its range, returns status 422.",
+        "The accepted ranges are tenure 0 to 45 years, pay ratio 0.3 to 3.0, performance 1 to 5, days since review 0 to 1000, promotions 0 to 20 and training hours 0 to 500.",
+        "`POST /api/score` returns `risk_score` rounded to 3 decimals and clipped to 0 to 1, `risk_label`, and the three strongest `top_signals`, computed by `scripts/attrition_model.py` from `data/attrition_model.json`.",
+        "The model is never refit on request input, so the same request always returns the same response.",
+        "Interactive documentation is served at `/api/docs` and the OpenAPI schema at `/api/openapi.json`."
+      ],
+      "verify": [],
+      "notes": [],
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  each of the 50 employees' six features\n  When   they are posted to `/api/score`\n  Then   `risk_score`, `risk_label` and `top_signals` equal that employee's record in `data/ai_attrition.json`\nCASE-2\n  Given  a score request with `perf_score` 6, or with an extra field `salary`\n  When   it is posted\n  Then   the response status is 422\nCASE-3\n  Given  the same score request sent twice\n  When   both responses are compared\n  Then   their bodies are byte-identical\nCASE-4\n  Given  employee id `E999`\n  When   `/api/employees/E999` is requested\n  Then   the response status is 404\nCASE-5\n  Given  a score request missing `perf_score`\n  When   it is posted\n  Then   the response status is 422\nCASE-6\n  Given  the running API\n  When   `/api/docs` and `/api/openapi.json` are requested\n  Then   both return 200 and the schema lists `/api/score`",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [
+        "PIPE-ATTRITION-003"
+      ],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-API-001"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "api/index.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_api.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_dashboard_drift.py:1"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 8 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
+      "id": "API-TIME-OFF-011",
+      "layer": "feature",
+      "level": "code",
+      "status": "confirmed",
+      "area": "API",
+      "title": "Leave requests: public write endpoint with validation and abuse limits",
+      "intent": "`POST /api/time-off` and `GET /api/time-off` on a public demo with no login, so every guard is part of the contract.",
+      "contract": [
+        "`POST /api/time-off` stores a request and returns it with status 201; `GET /api/time-off` lists the latest 50, newest first.",
+        "A request is rejected with status 422 when `emp_id` is not in `data/employees.json`, `leave_type` is not Medical, Vacation, Training or Personal, `date_to` is before `date_from`, the range spans 60 days or more, `note` exceeds 280 characters or contains `<` or `>`, or a field is unknown or missing.",
+        "A client may store at most 5 requests per 10 minutes; the sixth returns status 429.",
+        "The table holds at most 200 rows; a request beyond that returns status 409.",
+        "The cap and rate checks run under one advisory lock, so concurrent requests cannot exceed either limit.",
+        "The client's IP address is stored only as a salted HMAC, and no response includes it.",
+        "`GET /api/cron/reset-time-off` deletes every row when called with `Authorization: Bearer $CRON_SECRET` and returns status 401 otherwise; Vercel Cron calls it daily at 03:00 UTC.",
+        "Without `DATABASE_URL`, both endpoints return status 503."
+      ],
+      "verify": [],
+      "notes": [],
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  a valid request from one client\n  When   it is posted and the list is read\n  Then   the response is 201 and the list holds that request without any client hash\nCASE-2\n  Given  five stored requests from one client within 10 minutes\n  When   the same client posts a sixth\n  Then   the response is 429, and a request from another client is still accepted\nCASE-3\n  Given  200 stored rows\n  When   any client posts a valid request\n  Then   the response is 409\nCASE-4\n  Given  a note containing `<script>`\n  When   it is posted\n  Then   the response is 422 and nothing is stored\nCASE-5\n  Given  a reset call with no or a wrong bearer token\n  When   it reaches `/api/cron/reset-time-off`\n  Then   the response is 401 and the rows remain\nCASE-6\n  Given  no `DATABASE_URL` in the environment\n  When   a valid request is posted\n  Then   the response status is 503",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [
+        "DB-TIME-OFF-STORE-012"
+      ],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-API-001"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "api/_time_off.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_time_off.py:1"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 8 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
+      "id": "ARCH-API-001",
+      "layer": "feature",
+      "level": "architecture",
+      "status": "confirmed",
+      "area": "ARCH",
+      "title": "Backend API: read, score and store leave requests",
+      "intent": "One FastAPI application deployed as a single Vercel Python function, backed by one Postgres table. It groups the read and scoring endpoints, the leave-request endpoints and their storage.",
+      "contract": [
+        "The API serves employees, teams and attrition scores from the pipeline's artifacts. [[API-READ-SCORE-010]]",
+        "The API stores and lists leave requests in Postgres behind validation and abuse limits. [[API-TIME-OFF-011]]",
+        "The API creates the leave-request table itself on a database that does not have it yet. [[DB-TIME-OFF-STORE-012]]",
+        "The API never imports scikit-learn at runtime."
+      ],
+      "verify": [],
+      "notes": [],
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  the deployed function\n  When   its dependency set is listed\n  Then   it contains fastapi, numpy and psycopg, and no scikit-learn or pandas\nCASE-2\n  Given  a fresh Postgres database with no tables\n  When   the first request reaches a leave-request endpoint\n  Then   the table exists and the request is answered",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "SYS-HR-INSIGHT-001"
+      ],
+      "satisfied_by": [
+        "API-READ-SCORE-010",
+        "API-TIME-OFF-011",
+        "DB-TIME-OFF-STORE-012"
+      ],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "api/index.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_api.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_time_off.py:1"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [],
+      "clarify": []
+    },
+    {
+      "id": "DB-TIME-OFF-STORE-012",
+      "layer": "bus",
+      "level": "code",
+      "status": "confirmed",
+      "area": "DB",
+      "title": "Leave-request table and its idempotent migration",
+      "intent": "One table, created by idempotent SQL that the API applies on its first database request per cold start, so no one handles the database credentials locally.",
+      "contract": [
+        "`time_off_requests` stores id, emp_id, leave_type, date_from, date_to, note, client_hash and created_at.",
+        "The database itself rejects a leave type outside Medical, Vacation, Training and Personal, a `date_to` before `date_from`, and a note longer than 280 characters.",
+        "Every file in `db/*.sql` is idempotent and is applied in filename order.",
+        "The API applies the migrations once per cold start and per database URL, before its first query.",
+        "`python db/migrate.py` applies the same files to `$DATABASE_URL` and exits with an error when it is not set."
+      ],
+      "verify": [],
+      "notes": [],
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  a database without the table\n  When   the first `GET /api/time-off` arrives\n  Then   the table is created and the response is an empty list\nCASE-2\n  Given  a database that already has the table\n  When   the migrations run again\n  Then   they succeed and the existing rows are unchanged\nCASE-3\n  Given  the table\n  When   a row with `date_to` before `date_from` is inserted directly in SQL\n  Then   the database rejects it with a check violation\nCASE-4\n  Given  no `DATABASE_URL` in the environment\n  When   `python db/migrate.py` runs\n  Then   it exits non-zero and names the missing variable",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [
+        "API-TIME-OFF-011"
+      ],
+      "satisfies": [
+        "ARCH-API-001"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "db/001_time_off_requests.sql:1"
+        },
+        {
+          "role": "implements",
+          "loc": "db/migrate.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_time_off.py:1"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 5 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
       "id": "MCP-SERVER-009",
       "layer": "feature",
-      "status": "baseline",
+      "level": null,
+      "status": "confirmed",
       "area": "MCP",
       "title": "MCP server stub - pipeline artifacts exposed to an LLM client",
       "intent": "The Model Context Protocol (MCP) is a standard by which an LLM client reads resources and calls tools from an external server. This module declares that surface and implements the query functions, but starts no server.",
@@ -16,36 +250,28 @@
         "`RESOURCES` declares six read-only artifacts under `hr://` URIs, each carrying a name, MIME type, description and repo-relative path.",
         "`TOOLS` declares four callable tools with JSON-Schema input definitions: `hr.who_is_at_risk`, `hr.team_health`, `hr.compliance_gaps` and `hr.upcoming_calendar`.",
         "`read_resource()` resolves an `hr://` URI to its file and returns the text, and raises `KeyError` for an unknown URI.",
+        "`read_resource()` raises `FileNotFoundError` naming the missing file and the build command when an artifact has not been built yet.",
         "`tool_who_is_at_risk()` returns employees at or above a risk threshold, defaulting to 0.65, optionally filtered by team, sorted by descending risk.",
         "`tool_team_health()` returns the single record matching a team id, and raises `KeyError` when the team is unknown.",
         "`tool_compliance_gaps()` returns certifications expiring within a day window, defaulting to 30 days, skipping certifications with no expiry date, sorted by days remaining.",
         "`tool_upcoming_calendar()` flattens the first N days of the calendar window into a flat event list, optionally filtered by category.",
         "Every tool reads the JSON artifacts the pipeline wrote and recomputes no metric, so an LLM client sees the same numbers as the dashboard."
       ],
-      "verify": [
-        "`CLAUDE.md` and the README describe this server as exposing six resources and seven tools. The code declares six resources and four tools. Which count is intended, and are three tools missing or is the prose wrong?",
-        "`tool_compliance_gaps()` filters `cert_type` by case-insensitive substring against the human-readable certification label. Should it key off a stable identifier instead, so renaming a label does not change results?",
-        "`tool_compliance_gaps()` also returns already-expired certifications, which have negative day counts. Is that intended for a question phrased as \"expiring within N days\"?",
-        "No tool checks that its artifact exists, so a missing `data/*.json` surfaces as `FileNotFoundError`. Should the stub degrade more gracefully, given an LLM client is the caller?"
-      ],
+      "verify": [],
       "notes": [
-        "The MCP SDK imports and the server wiring are commented out, so `pip install mcp` alone does not activate the server. The commented block is the intended shape, not a tested path."
+        "The MCP SDK imports and the server wiring are commented out, so `pip install mcp` alone does not activate the server. The commented block is the intended shape, not a tested path.",
+        "Decision: the README, `CLAUDE.md` and the landing page state six resources and four tools; the three action tools on the architecture page are marked as planned.",
+        "Limitation: `tool_compliance_gaps()` filters `cert_type` by substring of the readable label, so renaming a label changes the results.",
+        "Decision: `tool_compliance_gaps()` includes already-expired certifications, with negative days, because they are the most urgent gaps."
       ],
       "current_impl": [
         "`scripts/mcp_server.py`"
       ],
-      "acc": [
-        "AC-1: Given `data/ai_attrition.json` exists, when `tool_who_is_at_risk()` runs with a threshold of 0.65, then every returned record scores at least 0.65 and results descend by score.",
-        "AC-2: Given an unknown URI, when `read_resource()` is called, then it raises `KeyError`.",
-        "AC-3: Given an unknown team id, when `tool_team_health()` is called, then it raises `KeyError`.",
-        "AC-4: Given a certification with no expiry date, when `tool_compliance_gaps()` runs, then that certification is absent from the result.",
-        "AC-5: Given `python scripts/mcp_server.py` runs, when it completes, then it exits zero and starts no server."
-      ],
-      "accept": "- AC-1: Given `data/ai_attrition.json` exists, when `tool_who_is_at_risk()` runs with a threshold of 0.65, then every returned record scores at least 0.65 and results descend by score.\n- AC-2: Given an unknown URI, when `read_resource()` is called, then it raises `KeyError`.\n- AC-3: Given an unknown team id, when `tool_team_health()` is called, then it raises `KeyError`.\n- AC-4: Given a certification with no expiry date, when `tool_compliance_gaps()` runs, then that certification is absent from the result.\n- AC-5: Given `python scripts/mcp_server.py` runs, when it completes, then it exits zero and starts no server.",
+      "accept": "- AC-1: Given `data/ai_attrition.json` exists, when `tool_who_is_at_risk()` runs with a threshold of 0.65, then every returned record scores at least 0.65 and results descend by score.\n- AC-2: Given an unknown URI, when `read_resource()` is called, then it raises `KeyError`.\n- AC-3: Given an unknown team id, when `tool_team_health()` is called, then it raises `KeyError`.\n- AC-4: Given a certification with no expiry date, when `tool_compliance_gaps()` runs, then that certification is absent from the result.\n- AC-5: Given `python scripts/mcp_server.py` runs, when it completes, then it exits zero and starts no server.\n- AC-6: Given an empty data directory, when a tool reads its artifact, then the error names `build_people_analytics.py`.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [
+      "depends_on": [
         "PIPE-ORCHESTRATOR-008"
       ],
       "used_by": [],
@@ -55,30 +281,33 @@
         {
           "role": "implements",
           "loc": "scripts/mcp_server.py:18"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_pipeline.py:1"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
+      "risks": [],
+      "clarify": [
         {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        },
-        {
-          "signal": "untested",
-          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
-        },
-        {
-          "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 12 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
     },
     {
       "id": "PIPE-ATTRITION-003",
       "layer": "feature",
-      "status": "baseline",
+      "level": null,
+      "status": "confirmed",
       "area": "PIPE",
       "title": "Retention-risk scoring - IsolationForest anomaly score per employee",
       "intent": "IsolationForest is an unsupervised model that flags rows unlike the rest of the population. No labelled leavers exist here, so it measures unusualness, which the dashboard then presents as retention risk.",
@@ -88,39 +317,35 @@
         "`StandardScaler` standardizes those features before fitting, so a large-unit column cannot dominate the result.",
         "`IsolationForest` runs with `n_estimators=200`, `contamination=0.2` and `random_state=42`, which keeps repeated runs identical.",
         "Raw anomaly scores are negated, so a higher number means more anomalous.",
-        "Negated scores are then rescaled to the range 0 to 1, against the minimum and maximum of the current cohort.",
+        "`fit()` exports the fitted scaler, every tree's nodes and the cohort's raw-score minimum and maximum to `data/attrition_model.json`, written with `sort_keys=True`.",
+        "`scripts/attrition_model.py` scores rows from that export with numpy alone, and its raw scores equal `-IsolationForest.score_samples` within 1e-9.",
+        "Negated scores are then rescaled to the range 0 to 1, against the minimum and maximum of the current cohort, and clipped to that range for a row outside the cohort.",
         "When every employee scores identically, the normalized score is zero for all of them, which avoids a divide-by-zero.",
         "`risk_label` is `high` from 0.66 up, `medium` from 0.40 to below 0.66, and `low` below 0.40.",
         "`top_signals` lists the three features with the largest absolute standardized value for that employee, each with its signed z-score rounded to two decimals.",
         "Records are sorted by `emp_id`, and `summary` carries the per-label counts plus the model name, feature list and seed.",
         "`main()` writes `data/ai_attrition.json` with `sort_keys=True`."
       ],
-      "verify": [
-        "The score is rescaled within the current cohort, so one employee always scores 1.0 and every score shifts when a colleague joins or leaves. Is a cohort-relative score intended, or should the label thresholds sit on an absolute scale?",
-        "`contamination=0.2` tells the model that a fifth of staff are anomalies. Is that an HR-validated prior or an untuned default?",
-        "`top_signals` ranks by absolute magnitude, so an unusually high value and an unusually low one look identical to the HR reader. Should the direction be spelled out?"
-      ],
+      "verify": [],
       "notes": [
-        "No labelled outcome data exists, so the model is never evaluated for accuracy, only for stability. The score is a triage prompt, not a prediction."
+        "No labelled outcome data exists, so the model is never evaluated for accuracy, only for stability. The score is a triage prompt, not a prediction.",
+        "Decision: the score is cohort-relative by design. It ranks how unusual an employee is against the current colleagues, so one employee always scores 1.0 and every score shifts when the cohort changes.",
+        "Decision: `contamination=0.2` is a demo prior, not an HR-validated attrition rate.",
+        "Decision: `top_signals` carries the signed z-score, so the direction is explicit: a negative value is below the cohort mean."
       ],
       "current_impl": [
-        "`scripts/score_attrition_risk.py`"
+        "`scripts/score_attrition_risk.py`",
+        "`scripts/attrition_model.py`"
       ],
-      "acc": [
-        "AC-1: Given the sample cohort, when `build_attrition()` runs in two separate processes, then every employee receives the same `risk_score` in both.",
-        "AC-2: Given an employee scoring exactly 0.66, when the label is assigned, then `risk_label` is `high`.",
-        "AC-3: Given an employee scoring 0.399, when the label is assigned, then `risk_label` is `low`.",
-        "AC-4: Given any output record, when `top_signals` is read, then it holds exactly three entries, each naming a feature from `FEATURE_COLS`.",
-        "AC-5: Given the output payload, when the summary is checked, then the three label counts sum to `n_employees`."
-      ],
-      "accept": "- AC-1: Given the sample cohort, when `build_attrition()` runs in two separate processes, then every employee receives the same `risk_score` in both.\n- AC-2: Given an employee scoring exactly 0.66, when the label is assigned, then `risk_label` is `high`.\n- AC-3: Given an employee scoring 0.399, when the label is assigned, then `risk_label` is `low`.\n- AC-4: Given any output record, when `top_signals` is read, then it holds exactly three entries, each naming a feature from `FEATURE_COLS`.\n- AC-5: Given the output payload, when the summary is checked, then the three label counts sum to `n_employees`.",
+      "accept": "- AC-1: Given the sample cohort, when `build_attrition()` runs in two separate processes, then every employee receives the same `risk_score` in both.\n- AC-2: Given an employee scoring exactly 0.66, when the label is assigned, then `risk_label` is `high`.\n- AC-3: Given an employee scoring 0.399, when the label is assigned, then `risk_label` is `low`.\n- AC-4: Given any output record, when `top_signals` is read, then it holds exactly three entries, each naming a feature from `FEATURE_COLS`.\n- AC-5: Given the output payload, when the summary is checked, then the three label counts sum to `n_employees`.\n- AC-6: Given the exported model and the sample cohort, when the numpy scorer and scikit-learn score the same rows, then their raw scores differ by less than 1e-9.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [
+      "depends_on": [
         "PIPE-INGEST-HR-001"
       ],
       "used_by": [
+        "API-READ-SCORE-010",
         "PIPE-ORCHESTRATOR-008"
       ],
       "satisfies": [],
@@ -128,36 +353,52 @@
       "members": [
         {
           "role": "implements",
+          "loc": "scripts/attrition_model.py:12"
+        },
+        {
+          "role": "implements",
           "loc": "scripts/score_attrition_risk.py:10"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_api.py:1"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
+      "risks": [],
+      "clarify": [
         {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 13 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         },
         {
-          "signal": "untested",
-          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
-        },
-        {
-          "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
         }
       ]
     },
     {
       "id": "PIPE-CALENDAR-007",
       "layer": "feature",
-      "status": "baseline",
+      "level": null,
+      "status": "confirmed",
       "area": "PIPE",
       "title": "Calendar sync - fourteen-day window of HR-relevant events",
       "intent": "Mirrors the shape of the email intake stage: a `CalendarProvider` protocol abstracts the source, a mock provider serves the demo, and a Microsoft Graph provider is documented but deliberately not implemented.",
       "contract": [
-        "`build_calendar()` returns a day-by-day summary covering `WINDOW_DAYS` (14) days starting at `REFERENCE_TODAY` (2026-05-14).",
+        "`build_calendar()` returns a day-by-day summary covering `WINDOW_DAYS` (14) days starting at `REFERENCE_TODAY`, which it imports from `ingest_hr`, so every stage measures against the same day.",
         "The provider supplies events. `MockGraphProvider` yields the demo events, and `GraphCalendarProvider` documents the production request shape and field mapping.",
         "`GraphCalendarProvider.fetch_window()` raises `NotImplementedError`, so swapping it in by accident fails loudly instead of returning an empty calendar.",
         "`MockGraphProvider` yields only events whose start date falls inside the requested window.",
@@ -168,29 +409,20 @@
         "Every day in the window appears in the output, including days with no events.",
         "`main()` writes `data/calendar.json` with `sort_keys=True`."
       ],
-      "verify": [
-        "`REFERENCE_TODAY` is 2026-05-14 here and 2026-05-13 in `ingest_hr.py`. Is the one-day offset deliberate, or should both read one shared constant?",
-        "The mock provider filters on start date only, so an event that began before the window but is still running inside it is dropped. Should the real Graph provider behave the same way?",
-        "A tie in `primary_category` is broken by whichever category `max()` reaches first, which depends on insertion order. Should a tie be surfaced instead of hidden?"
-      ],
+      "verify": [],
       "notes": [
-        "The dashboard does not read `data/calendar.json` at runtime. It renders its own inlined `CALENDAR_DAYS` constant, so the two can drift until a bundling step lands."
+        "The dashboard does not read `data/calendar.json` at runtime. It renders its own inlined `CALENDAR_DAYS` constant, so the two can drift until a bundling step lands.",
+        "Limitation: the mock provider keeps only events that start inside the window. A production provider must filter on overlap, so an event still running inside the window is kept.",
+        "Limitation: a tie in `primary_category` goes to the category counted first. It only affects the heatmap colour of that day."
       ],
       "current_impl": [
         "`scripts/sync_calendar.py`"
       ],
-      "acc": [
-        "AC-1: Given the mock provider, when `build_calendar()` runs, then `days` holds exactly 14 entries in ascending date order.",
-        "AC-2: Given a leave event spanning 2026-05-18 to 2026-05-22, when the calendar is built, then it appears on all five days.",
-        "AC-3: Given a day holding four events, when its intensity is computed, then the intensity is 3.",
-        "AC-4: Given a day with no events, when it is emitted, then `n_events` is 0, `intensity` is 0 and `primary_category` is null.",
-        "AC-5: Given `GraphCalendarProvider.fetch_window()` is called, when it executes, then it raises `NotImplementedError`."
-      ],
-      "accept": "- AC-1: Given the mock provider, when `build_calendar()` runs, then `days` holds exactly 14 entries in ascending date order.\n- AC-2: Given a leave event spanning 2026-05-18 to 2026-05-22, when the calendar is built, then it appears on all five days.\n- AC-3: Given a day holding four events, when its intensity is computed, then the intensity is 3.\n- AC-4: Given a day with no events, when it is emitted, then `n_events` is 0, `intensity` is 0 and `primary_category` is null.\n- AC-5: Given `GraphCalendarProvider.fetch_window()` is called, when it executes, then it raises `NotImplementedError`.",
+      "accept": "- AC-1: Given the mock provider, when `build_calendar()` runs, then `days` holds exactly 14 entries in ascending date order.\n- AC-2: Given a leave event spanning 2026-05-18 to 2026-05-22, when the calendar is built, then it appears on all five days.\n- AC-3: Given a day holding four events, when its intensity is computed, then the intensity is 3.\n- AC-4: Given a day with no events, when it is emitted, then `n_events` is 0, `intensity` is 0 and `primary_category` is null.\n- AC-5: Given `GraphCalendarProvider.fetch_window()` is called, when it executes, then it raises `NotImplementedError`.\n- AC-6: Given the calendar and HR ingest modules, when their reference dates are compared, then they are the same day.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [],
+      "depends_on": [],
       "used_by": [
         "PIPE-ORCHESTRATOR-008"
       ],
@@ -200,30 +432,33 @@
         {
           "role": "implements",
           "loc": "scripts/sync_calendar.py:17"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_pipeline.py:1"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
+      "risks": [],
+      "clarify": [
         {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        },
-        {
-          "signal": "untested",
-          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
-        },
-        {
-          "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 10 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
     },
     {
       "id": "PIPE-CLUSTER-004",
       "layer": "feature",
-      "status": "baseline",
+      "level": null,
+      "status": "confirmed",
       "area": "PIPE",
       "title": "Team-health clustering - three buckets with a recommended next action",
       "intent": "KMeans is a clustering model that groups rows around a fixed number of centres. Here it sorts teams into three health buckets, and each bucket carries a fixed playbook of actions written by a human, not generated by the model.",
@@ -237,28 +472,21 @@
         "Records are sorted by `team_id`, and `summary` reports the bucket distribution, model name, feature list and seed.",
         "`main()` writes `data/ai_recommendations.json` with `sort_keys=True`."
       ],
-      "verify": [
-        "Bucket names come from the mean centroid value across five standardized metrics, giving each metric equal weight. Should performance or KPI attainment weigh more than comp ratio?",
-        "Naming is relative, so the weakest cluster is always labelled `at_risk` even when every team is healthy. Is that acceptable, or should the bucket be empty when no team is genuinely at risk?",
-        "KMeans raises when fewer than three teams exist. Is a small organisation out of scope, or should the stage degrade to a single bucket?"
-      ],
+      "verify": [],
       "notes": [
-        "The playbook text is static per bucket, so two teams in the same bucket receive identical advice regardless of which metric put them there."
+        "The playbook text is static per bucket, so two teams in the same bucket receive identical advice regardless of which metric put them there.",
+        "Decision: the five standardized metrics weigh equally when naming the buckets.",
+        "Decision: `at_risk` names the weakest of the three clusters relative to the others, not an absolute verdict, so it is never empty.",
+        "Out of scope: KMeans needs at least three teams. The demo has eight; a smaller organisation raises."
       ],
       "current_impl": [
         "`scripts/cluster_team_health.py`"
-      ],
-      "acc": [
-        "AC-1: Given the sample teams, when `build_recommendations()` runs twice, then every team receives the same bucket in both runs.",
-        "AC-2: Given the output records, when each `cluster` value is checked, then it is one of `thriving`, `steady` or `at_risk`.",
-        "AC-3: Given the output payload, when the distribution is summed, then it equals `n_teams`.",
-        "AC-4: Given any record, when its `recommended_actions` are compared to `CLUSTER_PLAYBOOK`, then they match the entry for that record bucket."
       ],
       "accept": "- AC-1: Given the sample teams, when `build_recommendations()` runs twice, then every team receives the same bucket in both runs.\n- AC-2: Given the output records, when each `cluster` value is checked, then it is one of `thriving`, `steady` or `at_risk`.\n- AC-3: Given the output payload, when the distribution is summed, then it equals `n_teams`.\n- AC-4: Given any record, when its `recommended_actions` are compared to `CLUSTER_PLAYBOOK`, then they match the entry for that record bucket.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [
+      "depends_on": [
         "PIPE-TEAM-METRICS-002"
       ],
       "used_by": [
@@ -270,30 +498,42 @@
         {
           "role": "implements",
           "loc": "scripts/cluster_team_health.py:7"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_pipeline.py:1"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
+      "risks": [],
+      "clarify": [
         {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 8 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         },
         {
-          "signal": "untested",
-          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
-        },
-        {
-          "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
         }
       ]
     },
     {
       "id": "PIPE-COMPLIANCE-005",
       "layer": "feature",
-      "status": "baseline",
+      "level": null,
+      "status": "confirmed",
       "area": "PIPE",
       "title": "Certification compliance and overtime exposure",
       "intent": "Tracks four certifications that Romanian labor law makes mandatory for most roles, and flags sustained overtime. Pure function of the CSV input and `REFERENCE_TODAY`.",
@@ -305,32 +545,24 @@
         "`overall_cert_status` takes the worst status across the four certifications, where `expired` outranks `expiring` and a `not_required` certification never worsens it.",
         "`overtime_flag` is true when `hours_worked_ytd` reaches `OVERTIME_THRESHOLD_HOURS` (1800), the point at which sustained overtime becomes a labor-law and burnout risk.",
         "Records are sorted expired first, then expiring, then valid, and by `emp_id` within each group, so the HR reader meets the urgent rows first.",
-        "`summary` reports the reference date, both thresholds, and counts of expired, expiring, compliant, overtime and missing-first-aid employees.",
+        "`summary` reports the reference date, both thresholds, and counts of expired, expiring, compliant and overtime employees, and `n_first_aid_not_required`, the employees with no first-aid date.",
         "`main()` writes `data/compliance.json` with `sort_keys=True`."
       ],
-      "verify": [
-        "`n_missing_first_aid` counts employees whose first-aid status is `not_required`, which means the expiry cell was blank. Does a blank cell mean \"certification missing\" or \"role does not need one\"? The two readings give different numbers, and the summary label asserts the first.",
-        "Management training is documented as mandatory for leads and managers only, but the code applies one rule to everyone and infers exemption from a blank date. Should role drive the requirement explicitly?",
-        "The overtime comparison is inclusive, so exactly 1800 hours flags. Is the boundary deliberate?"
-      ],
+      "verify": [],
       "notes": [
-        "Expiry dates are parsed with `errors=\"coerce\"`, so a malformed date becomes blank and is reported as `not_required` rather than as a data error."
+        "Expiry dates are parsed with `errors=\"coerce\"`, so a malformed date becomes blank and is reported as `not_required` rather than as a data error.",
+        "Decision: a blank certification date means the role does not require it (`not_required`), not that it is missing.",
+        "Decision: management training follows the same rule, so a lead or manager is exempt only through a blank date; role does not drive the requirement.",
+        "Decision: the overtime boundary is inclusive, so exactly 1800 hours flags."
       ],
       "current_impl": [
         "`scripts/check_compliance.py`"
-      ],
-      "acc": [
-        "AC-1: Given an employee whose medical check expired one day before `REFERENCE_TODAY`, when `build_compliance()` runs, then that certification is `expired` and `overall_cert_status` is `expired`.",
-        "AC-2: Given an employee whose only dated certification expires in exactly 60 days, when the status is computed, then it is `expiring`.",
-        "AC-3: Given an employee whose only dated certification expires in 61 days, when the status is computed, then it is `valid`.",
-        "AC-4: Given an employee with a blank first-aid expiry, when the status is computed, then it is `not_required` and `overall_cert_status` is unchanged by it.",
-        "AC-5: Given an employee with `hours_worked_ytd` of exactly 1800, when the flag is computed, then `overtime_flag` is true."
       ],
       "accept": "- AC-1: Given an employee whose medical check expired one day before `REFERENCE_TODAY`, when `build_compliance()` runs, then that certification is `expired` and `overall_cert_status` is `expired`.\n- AC-2: Given an employee whose only dated certification expires in exactly 60 days, when the status is computed, then it is `expiring`.\n- AC-3: Given an employee whose only dated certification expires in 61 days, when the status is computed, then it is `valid`.\n- AC-4: Given an employee with a blank first-aid expiry, when the status is computed, then it is `not_required` and `overall_cert_status` is unchanged by it.\n- AC-5: Given an employee with `hours_worked_ytd` of exactly 1800, when the flag is computed, then `overtime_flag` is true.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [
+      "depends_on": [
         "PIPE-INGEST-HR-001"
       ],
       "used_by": [
@@ -342,30 +574,42 @@
         {
           "role": "implements",
           "loc": "scripts/check_compliance.py:16"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_pipeline.py:1"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
+      "risks": [],
+      "clarify": [
         {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 9 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         },
         {
-          "signal": "untested",
-          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
-        },
-        {
-          "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
         }
       ]
     },
     {
       "id": "PIPE-EMAIL-INTAKE-006",
       "layer": "feature",
-      "status": "baseline",
+      "level": null,
+      "status": "confirmed",
       "area": "PIPE",
       "title": "Email intake - inbox messages parsed into time-off rows",
       "intent": "Turns leave-request emails into `data/time_off.csv` rows. An `InboxProvider` protocol (a small interface with one `fetch_unread` method) abstracts the mail source, so the parser runs without network access.",
@@ -379,36 +623,27 @@
         "`_classify_type()` returns `Unknown` when no keyword set matches.",
         "`_extract_dates()` reads the first `YYYY-MM-DD` to `YYYY-MM-DD` range it finds, accepting `to`, an arrow, a dash, `until` or `pana la` as the separator.",
         "`_match_employee()` matches the local part of the sender address against the employee directory, and rejects any sender outside the `company.ro` domain.",
+        "When only the loose surname match applies and it finds more than one employee, `_match_employee()` returns no employee, so the row goes to `needs_review` instead of guessing.",
         "`parse()` marks a row `needs_review`, with a stated reason, in three cases: unknown sender, unreadable date range, or unclassified leave type.",
         "`parse()` marks every other row `parsed`.",
         "`source` records `Gmail API + OCR` when the message carries a PDF attachment and `Gmail API` when it does not.",
         "Every newly written row is also appended to `data/time_off_audit.jsonl` with an ingest timestamp."
       ],
-      "verify": [
-        "`_match_employee()` falls back to a loose match on the last dot-segment of the sender, so `a.cojanu@company.ro` matches any directory entry ending in `.cojanu`. With two employees sharing a surname the first iteration order wins silently. Should an ambiguous sender go to `needs_review` instead?",
-        "The candidate key list includes the sender local part with `.x` appended. What directory shape does that suffix target?",
-        "The audit log records `datetime.now()`, the only non-deterministic value the pipeline writes. Git-ignoring the file is the current mitigation. Is that sufficient, or should the timestamp come from the message instead?",
-        "`source` says \"Gmail API\" regardless of which provider supplied the message. Should it name the actual provider?"
-      ],
+      "verify": [],
       "notes": [
         "OCR is named in the `source` string but not performed. `has_pdf` is a flag on the mock message, and no attachment is ever read.",
-        "The CSV is append-only. A row corrected by hand is not reconciled on the next run, because idempotency keys on the message id alone."
+        "The CSV is append-only. A row corrected by hand is not reconciled on the next run, because idempotency keys on the message id alone.",
+        "Decision: the audit log keeps a wall-clock timestamp. The file is git-ignored and excluded from the determinism check.",
+        "Limitation: `source` names the Gmail API for every message, since only the mock provider exists."
       ],
       "current_impl": [
         "`scripts/ingest_emails.py`"
       ],
-      "acc": [
-        "AC-1: Given a CSV already written by a first run, when `main()` runs again, then it adds no rows.",
-        "AC-2: Given a message from a sender outside `company.ro`, when it is parsed, then its status is `needs_review` and the note names the sender.",
-        "AC-3: Given a body reading `Concediu medical 2026-05-02 -> 2026-05-05`, when it is parsed, then `leave_type` is `Medical`, `date_from` is 2026-05-02 and `date_to` is 2026-05-05.",
-        "AC-4: Given a known sender and no parsable date range, when the message is parsed, then its status is `needs_review`.",
-        "AC-5: Given a message whose `has_pdf` is true, when it is parsed, then `source` is `Gmail API + OCR`."
-      ],
-      "accept": "- AC-1: Given a CSV already written by a first run, when `main()` runs again, then it adds no rows.\n- AC-2: Given a message from a sender outside `company.ro`, when it is parsed, then its status is `needs_review` and the note names the sender.\n- AC-3: Given a body reading `Concediu medical 2026-05-02 -> 2026-05-05`, when it is parsed, then `leave_type` is `Medical`, `date_from` is 2026-05-02 and `date_to` is 2026-05-05.\n- AC-4: Given a known sender and no parsable date range, when the message is parsed, then its status is `needs_review`.\n- AC-5: Given a message whose `has_pdf` is true, when it is parsed, then `source` is `Gmail API + OCR`.",
+      "accept": "- AC-1: Given a CSV already written by a first run, when `main()` runs again, then it adds no rows.\n- AC-2: Given a message from a sender outside `company.ro`, when it is parsed, then its status is `needs_review` and the note names the sender.\n- AC-3: Given a body reading `Concediu medical 2026-05-02 -> 2026-05-05`, when it is parsed, then `leave_type` is `Medical`, `date_from` is 2026-05-02 and `date_to` is 2026-05-05.\n- AC-4: Given a known sender and no parsable date range, when the message is parsed, then its status is `needs_review`.\n- AC-5: Given a message whose `has_pdf` is true, when it is parsed, then `source` is `Gmail API + OCR`.\n- AC-6: Given two employees sharing a surname, when a sender matches only that surname, then no employee is matched and the row is `needs_review`.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [],
+      "depends_on": [],
       "used_by": [
         "PIPE-ORCHESTRATOR-008"
       ],
@@ -418,30 +653,33 @@
         {
           "role": "implements",
           "loc": "scripts/ingest_emails.py:19"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_pipeline.py:1"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
+      "risks": [],
+      "clarify": [
         {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        },
-        {
-          "signal": "untested",
-          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
-        },
-        {
-          "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 14 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
     },
     {
       "id": "PIPE-INGEST-HR-001",
       "layer": "bus",
-      "status": "baseline",
+      "level": null,
+      "status": "confirmed",
       "area": "PIPE",
       "title": "HR CSV ingest - normalized employee, team and project tables",
       "intent": "Foundation stage. Every downstream stage reads its data through this module, so its column names, dtypes and sort order are the shared vocabulary of the pipeline.",
@@ -449,37 +687,27 @@
         "`load_employees()` reads `sample_data/employees.csv` and returns a pandas DataFrame sorted by `emp_id` with a reset index.",
         "`load_employees()` parses `hire_date` and `last_review_date` into pandas timestamps.",
         "`load_employees()` adds `days_since_review`, the whole-day count from `last_review_date` to `REFERENCE_TODAY`, as an integer.",
-        "`REFERENCE_TODAY` is the fixed timestamp `2026-05-13`. The module never reads the wall clock, so repeated runs produce identical output.",
+        "`REFERENCE_TODAY` is the fixed timestamp `2026-05-14`, the single reference date every stage imports. The module never reads the wall clock, so repeated runs produce identical output.",
         "`load_teams()` reads `sample_data/teams.csv` and returns it sorted by `team_id` with a reset index.",
         "`load_projects()` reads `sample_data/projects.csv`, parses `start_date` and `due_date`, and sorts by `project_id`.",
-        "`load_projects()` adds `kpi_attainment`, the ratio of `kpi_actual` to `kpi_target`.",
+        "`load_projects()` adds `kpi_attainment`, the ratio of `kpi_actual` to `kpi_target`, or null when `kpi_target` is zero.",
         "`load_projects()` adds the boolean `on_track`: true when `status` is `in_progress` or `completed` and `kpi_attainment` is at least 0.85.",
         "`load_all()` returns a frozen `HRTables` dataclass holding the employees, teams and projects DataFrames.",
         "Each loader accepts an optional `path` argument that overrides the default CSV location, so a test can supply a fixture."
       ],
-      "verify": [
-        "`REFERENCE_TODAY` is `2026-05-13` here, but `sync_calendar.py` fixes its own `REFERENCE_TODAY` at `2026-05-14`. Is the one-day gap deliberate, or should both read one shared constant?",
-        "`on_track` uses a 0.85 attainment cut-off. Is that an HR-agreed threshold or a placeholder?",
-        "`kpi_attainment` divides by `kpi_target` with no zero guard. Is a zero target impossible in the source data, or should it yield null rather than infinity?"
-      ],
+      "verify": [],
       "notes": [
-        "No schema validation. A renamed CSV column surfaces as a `KeyError` deep inside a downstream stage rather than as a clear message here."
+        "No schema validation. A renamed CSV column surfaces as a `KeyError` deep inside a downstream stage rather than as a clear message here.",
+        "Decision: the 0.85 attainment cut-off for `on_track` is a demo threshold, not an HR-agreed one."
       ],
       "current_impl": [
         "`scripts/ingest_hr.py`"
       ],
-      "acc": [
-        "AC-1: Given the shipped `sample_data/employees.csv`, when `load_employees()` runs, then rows ascend by `emp_id` and the index runs 0 to n-1.",
-        "AC-2: Given an employee whose `last_review_date` is 100 days before `REFERENCE_TODAY`, when `load_employees()` runs, then `days_since_review` for that row is 100.",
-        "AC-3: Given a project with status `completed` and attainment 0.84, when `load_projects()` runs, then its `on_track` is false.",
-        "AC-4: Given a project with status `blocked` and attainment 1.2, when `load_projects()` runs, then its `on_track` is false.",
-        "AC-5: Given `load_all()` runs twice, when the two results are compared, then every column is equal."
-      ],
-      "accept": "- AC-1: Given the shipped `sample_data/employees.csv`, when `load_employees()` runs, then rows ascend by `emp_id` and the index runs 0 to n-1.\n- AC-2: Given an employee whose `last_review_date` is 100 days before `REFERENCE_TODAY`, when `load_employees()` runs, then `days_since_review` for that row is 100.\n- AC-3: Given a project with status `completed` and attainment 0.84, when `load_projects()` runs, then its `on_track` is false.\n- AC-4: Given a project with status `blocked` and attainment 1.2, when `load_projects()` runs, then its `on_track` is false.\n- AC-5: Given `load_all()` runs twice, when the two results are compared, then every column is equal.",
+      "accept": "- AC-1: Given the shipped `sample_data/employees.csv`, when `load_employees()` runs, then rows ascend by `emp_id` and the index runs 0 to n-1.\n- AC-2: Given an employee whose `last_review_date` is 100 days before `REFERENCE_TODAY`, when `load_employees()` runs, then `days_since_review` for that row is 100.\n- AC-3: Given a project with status `completed` and attainment 0.84, when `load_projects()` runs, then its `on_track` is false.\n- AC-4: Given a project with status `blocked` and attainment 1.2, when `load_projects()` runs, then its `on_track` is false.\n- AC-5: Given `load_all()` runs twice, when the two results are compared, then every column is equal.\n- AC-6: Given a project whose `kpi_target` is zero, when `load_projects()` runs, then its `kpi_attainment` is null and its `on_track` is false.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [],
+      "depends_on": [],
       "used_by": [
         "PIPE-ATTRITION-003",
         "PIPE-COMPLIANCE-005",
@@ -492,30 +720,42 @@
         {
           "role": "implements",
           "loc": "scripts/ingest_hr.py:7"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_pipeline.py:1"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
+      "risks": [],
+      "clarify": [
         {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 10 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         },
         {
-          "signal": "untested",
-          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
-        },
-        {
-          "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
         }
       ]
     },
     {
       "id": "PIPE-ORCHESTRATOR-008",
       "layer": "feature",
-      "status": "baseline",
+      "level": null,
+      "status": "confirmed",
       "area": "PIPE",
       "title": "Pipeline orchestrator - one command, every artifact, byte-identical on re-run",
       "intent": "The single entry point a developer runs. Determinism is the load-bearing property: running it twice from a clean state must leave `data/` byte-identical.",
@@ -525,35 +765,27 @@
         "`_materialize_tables()` writes `data/employees.json`, `data/teams.json` and `data/projects.json` from the ingested tables, formatting every date as `YYYY-MM-DD`.",
         "`_nan_to_none()` replaces float NaN with null, because NaN is not valid JSON and browsers reject the file outright.",
         "`_dump()` writes every file with `sort_keys=True`, two-space indent and no ASCII escaping, so repeated runs produce byte-identical output.",
-        "`_build_overview()` writes `data/overview.json` carrying the build date, the reference date, the top-line KPIs, the three model summaries, the compliance summary and the stage list.",
+        "`_build_overview()` writes `data/overview.json` carrying the build date, the reference date, the top-line KPIs, the three model summaries, the compliance summary and the list of all seven stages in run order.",
         "The build date comes from the `CI_BUILD_DATE` environment variable when it is set, and from `REFERENCE_TODAY` otherwise, so a reproducibility check can pin it.",
         "The orchestrator prepends `scripts/` to `sys.path`, which is what lets each stage import its siblings by bare module name."
       ],
-      "verify": [
-        "`pipeline_stages` in `overview.json` lists five stages, but `main()` runs seven. Should email intake and calendar sync be listed, or are they deliberately excluded from the published stage list?",
-        "No stage is wrapped in error handling, so one failure aborts the run and leaves `data/` half-updated. Is fail-fast preferred over building into a temporary directory and swapping on success?",
-        "`_nan_to_none()` only converts top-level float values, not values nested inside dicts or lists. Are nested NaN values impossible for these three tables?"
-      ],
+      "verify": [],
       "notes": [
         "The nine JSON artifacts of AC-1 are: `kpis.json`, `ai_attrition.json`, `ai_recommendations.json`, `compliance.json`, `calendar.json`, `employees.json`, `teams.json`, `projects.json` and `overview.json`.",
         "The dashboard does not consume these artifacts at runtime. `dashboard_demo.html` inlines its own snapshot of the same shapes, so the pipeline output and the dashboard can drift until a bundling step reconciles them.",
-        "`data/time_off_audit.jsonl` is the one non-deterministic output, because it stamps the wall clock. It is git-ignored, which is why AC-2 holds for the JSON artifacts."
+        "`data/time_off_audit.jsonl` is the one non-deterministic output, because it stamps the wall clock. It is git-ignored, which is why AC-2 holds for the JSON artifacts.",
+        "Decision: the run is fail-fast. One failing stage aborts it and can leave `data/` partly updated; re-running rebuilds everything.",
+        "Decision: `_nan_to_none()` converts top-level values only, because the three tables it writes are flat."
       ],
       "current_impl": [
         "`scripts/build_people_analytics.py`",
         "`run_people_pipeline.bat` wraps this entry point for Windows."
       ],
-      "acc": [
-        "AC-1: Given a clean checkout, when the orchestrator runs, then it exits zero and `data/` holds all nine JSON artifacts plus `time_off.csv`.",
-        "AC-2: Given `CI_BUILD_DATE` is pinned, when the pipeline runs twice from a clean state, then every generated JSON file is byte-identical between the two runs.",
-        "AC-3: Given a table column holding NaN, when the tables are materialized, then the matching JSON value is null.",
-        "AC-4: Given `CI_BUILD_DATE` is set to 2026-01-01, when the overview is built, then `overview.json` reports that build date."
-      ],
-      "accept": "- AC-1: Given a clean checkout, when the orchestrator runs, then it exits zero and `data/` holds all nine JSON artifacts plus `time_off.csv`.\n- AC-2: Given `CI_BUILD_DATE` is pinned, when the pipeline runs twice from a clean state, then every generated JSON file is byte-identical between the two runs.\n- AC-3: Given a table column holding NaN, when the tables are materialized, then the matching JSON value is null.\n- AC-4: Given `CI_BUILD_DATE` is set to 2026-01-01, when the overview is built, then `overview.json` reports that build date.",
+      "accept": "- AC-1: Given a clean checkout, when the orchestrator runs, then it exits zero and `data/` holds all nine JSON artifacts plus `time_off.csv`.\n- AC-2: Given `CI_BUILD_DATE` is pinned, when the pipeline runs twice from a clean state, then every generated JSON file is byte-identical between the two runs.\n- AC-3: Given a table column holding NaN, when the tables are materialized, then the matching JSON value is null.\n- AC-4: Given `CI_BUILD_DATE` is set to 2026-01-01, when the overview is built, then `overview.json` reports that build date.\n- AC-5: Given a pipeline run, when `overview.json` is read, then `pipeline_stages` names the seven stages `main()` runs, in order.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [
+      "depends_on": [
         "PIPE-INGEST-HR-001",
         "PIPE-TEAM-METRICS-002",
         "PIPE-ATTRITION-003",
@@ -571,30 +803,42 @@
         {
           "role": "implements",
           "loc": "scripts/build_people_analytics.py:18"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_pipeline.py:1"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
+      "risks": [],
+      "clarify": [
         {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 8 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         },
         {
-          "signal": "untested",
-          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
-        },
-        {
-          "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
         }
       ]
     },
     {
       "id": "PIPE-TEAM-METRICS-002",
       "layer": "bus",
-      "status": "baseline",
+      "level": null,
+      "status": "confirmed",
       "area": "PIPE",
       "title": "Team KPI rollup - per-team and org-wide people metrics",
       "intent": "Shared capability. The dashboard reads its KPI tab from here, and the team-health clusterer reads its feature matrix from the same `build_kpis()` return value.",
@@ -608,27 +852,20 @@
         "`top_line` reports headcount, team count, project count, org-wide on-track share, average performance score, average tenure, average comp ratio, total training hours and org KPI attainment.",
         "`main()` writes the payload to `data/kpis.json` with `sort_keys=True`, creating `data/` when absent."
       ],
-      "verify": [
-        "`fillna(0)` turns a team with zero projects into `on_track_pct: 0`, which the dashboard renders as \"0% on track\" rather than \"no projects\". Is that the intended reading?",
-        "Rounding differs per field: three decimals for ratios, two for scores, one for completion. Are those precisions deliberate presentation choices?"
-      ],
+      "verify": [],
       "notes": [
-        "`build_kpis()` calls `load_all()` itself instead of accepting injected tables, so a test cannot swap in a fixture without patching the import."
+        "`build_kpis()` calls `load_all()` itself instead of accepting injected tables, so a test cannot swap in a fixture without patching the import.",
+        "Decision: a team with no projects reports `on_track_pct: 0`, which the dashboard shows as 0% on track.",
+        "Decision: the precisions are presentation choices: three decimals for ratios, two for scores, one for completion."
       ],
       "current_impl": [
         "`scripts/compute_team_metrics.py`"
-      ],
-      "acc": [
-        "AC-1: Given the shipped sample data, when `build_kpis()` runs, then `by_team` holds one row per row in `teams.csv`.",
-        "AC-2: Given a team with four projects of which three are on track, when `build_kpis()` runs, then its `on_track_pct` is 0.75.",
-        "AC-3: Given a team in `teams.csv` with no matching projects, when `build_kpis()` runs, then its `projects_total` is 0 and its `on_track_pct` is 0.",
-        "AC-4: Given `main()` runs twice, when the two `data/kpis.json` files are compared, then they are byte-identical."
       ],
       "accept": "- AC-1: Given the shipped sample data, when `build_kpis()` runs, then `by_team` holds one row per row in `teams.csv`.\n- AC-2: Given a team with four projects of which three are on track, when `build_kpis()` runs, then its `on_track_pct` is 0.75.\n- AC-3: Given a team in `teams.csv` with no matching projects, when `build_kpis()` runs, then its `projects_total` is 0 and its `on_track_pct` is 0.\n- AC-4: Given `main()` runs twice, when the two `data/kpis.json` files are compared, then they are byte-identical.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [
+      "depends_on": [
         "PIPE-INGEST-HR-001"
       ],
       "used_by": [
@@ -641,28 +878,82 @@
         {
           "role": "implements",
           "loc": "scripts/compute_team_metrics.py:2"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_pipeline.py:1"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
+      "risks": [],
+      "clarify": [
         {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        },
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 8 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
+      "id": "SYS-HR-INSIGHT-001",
+      "layer": "need",
+      "level": "system",
+      "status": "confirmed",
+      "area": "SYS",
+      "title": "HR sees who needs attention and who is away, in one place",
+      "intent": "The stakeholder need the live backend serves: an HR practitioner checks retention risk and leave requests without a spreadsheet, and a technical reader can see and call the same data through a documented API.",
+      "contract": [
+        "An HR practitioner sees each employee's retention-risk label and the signals behind it.",
+        "An HR practitioner can record a leave request and see it listed with the other requests.",
+        "A technical reader can call the same data and scoring through a documented HTTP API.",
+        "The dashboard stays readable when the API is unreachable, from the data inlined in the page."
+      ],
+      "verify": [],
+      "notes": [],
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  the live dashboard and a reachable API\n  When   an HR practitioner submits a valid leave request\n  Then   the request appears in the list of stored requests without reloading the page\nCASE-2\n  Given  the dashboard opened from disk with no network\n  When   the page loads\n  Then   every tab renders from the inlined data and the header reads \"Offline snapshot\"",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [],
+      "satisfied_by": [
+        "ARCH-API-001"
+      ],
+      "members": [],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [],
+      "clarify": [
         {
-          "signal": "untested",
-          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
-        },
-        {
-          "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 4 clauses and 2 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
     }
   ],
   "edges": [
+    [
+      "API-READ-SCORE-010",
+      "PIPE-ATTRITION-003"
+    ],
+    [
+      "API-TIME-OFF-011",
+      "DB-TIME-OFF-STORE-012"
+    ],
     [
       "MCP-SERVER-009",
       "PIPE-ORCHESTRATOR-008"
@@ -712,5 +1003,408 @@
       "PIPE-INGEST-HR-001"
     ]
   ],
-  "todos": []
+  "upstream_edges": [
+    [
+      "API-READ-SCORE-010",
+      "ARCH-API-001"
+    ],
+    [
+      "API-TIME-OFF-011",
+      "ARCH-API-001"
+    ],
+    [
+      "ARCH-API-001",
+      "SYS-HR-INSIGHT-001"
+    ],
+    [
+      "DB-TIME-OFF-STORE-012",
+      "ARCH-API-001"
+    ]
+  ],
+  "todos": [],
+  "roadmap": [],
+  "history": [],
+  "commands": [
+    {
+      "name": "init",
+      "group": "author",
+      "summary": "First-use bootstrap: scaffold requirements/ and .reqmapignore if missing, draft requirements from existing code and prose, build the lock and map, and print guided next steps. Idempotent — safe to re-run; never clobbers an existing .reqmapignore. --plan emits the extraction plan as JSON and writes no requirement files, for looking before authoring. --watch REF prints draft suggestions for code files changed since REF, and the commit subjects in between, and writes nothing. --propose TEXT prints one requirement draft for a person to confirm, and writes nothing.",
+      "arg": null,
+      "flags": [
+        {
+          "flag": "--plan",
+          "help": "Emit the extraction plan as JSON instead of writing requirement files."
+        },
+        {
+          "flag": "--out",
+          "help": "With --plan: write the plan JSON here ('-' or omitted = stdout)."
+        },
+        {
+          "flag": "--md-glob",
+          "help": "With --plan: also scan these non-code globs for capabilities (repeatable)."
+        },
+        {
+          "flag": "--wipe",
+          "help": "Hard-reset: delete all non-generated requirements and strip membership tags from source files before re-extracting."
+        },
+        {
+          "flag": "--minimal",
+          "help": "Skip planning, release, MCP and site scaffolding."
+        },
+        {
+          "flag": "--no-site",
+          "help": "Skip the final site step (scaffolding docs/architecture.html)."
+        },
+        {
+          "flag": "--watch",
+          "help": "Print draft suggestions for code files changed since this git ref, and the commit subjects in between. Writes nothing and exits 0."
+        },
+        {
+          "flag": "--propose",
+          "help": "Print one requirement draft from this description. status stays draft. Writes nothing."
+        },
+        {
+          "flag": "--propose-files",
+          "help": "With --propose: comma-separated paths the draft is about."
+        }
+      ]
+    },
+    {
+      "name": "gate",
+      "group": "read",
+      "summary": "The commit/CI verdict. Bare, it verifies that every code tag resolves to a real requirement, that every confirmed requirement has at least one implements: member, and that drift has not been introduced since the last sync, then checks requirement readability and map freshness. Exits non-zero on link-sync errors only. Never writes anything. Three mode flags report on the verdict's own subject instead of running it: --audit for the whole problem report, --risk for what to do next, --show for one requirement's dossier. Every other question is `ask`.",
+      "arg": null,
+      "flags": [
+        {
+          "flag": "--audit",
+          "help": "Print every pass that discovers a problem as one report: the gate, corpus risk, duplicate contracts and tag coverage. The exit code still comes from the gate alone."
+        },
+        {
+          "flag": "--risk",
+          "help": "Print the corpus risk snapshot and the actionable signals, most urgent first."
+        },
+        {
+          "flag": "--show",
+          "help": "Print one requirement's dossier: intent, contract, dependencies both ways, code members with file:line, open questions and risk signals."
+        },
+        {
+          "flag": "--history",
+          "help": "With --show: add the requirement's contract revisions, read from git, newest first, each with the clauses and cases it added and removed."
+        },
+        {
+          "flag": "--all",
+          "help": "With --risk: expand every bucket instead of the top few."
+        },
+        {
+          "flag": "--untagged",
+          "help": "With --risk: report membership-tag coverage per directory."
+        },
+        {
+          "flag": "--badge",
+          "help": "With --risk: print the coherence score as a badge string."
+        },
+        {
+          "flag": "--strict",
+          "help": "Promote drift and test-link integrity warnings to errors. Useful in CI when all requirements are confirmed."
+        },
+        {
+          "flag": "--json",
+          "help": "Emit structured JSON output instead of human-readable text."
+        },
+        {
+          "flag": "--since",
+          "help": "Scope the gate to requirements whose member files changed since this git ref (e.g. 'main', 'HEAD~1')."
+        },
+        {
+          "flag": "--no-lint",
+          "help": "Skip the requirement readability check."
+        },
+        {
+          "flag": "--no-map-check",
+          "help": "Skip the committed-map freshness check."
+        },
+        {
+          "flag": "--full",
+          "help": "Run every gate rule and print every readability warning. Bare, the gate runs only the rules that say a link, the drift baseline or the committed map is broken, and prints readability errors only."
+        }
+      ]
+    },
+    {
+      "name": "ask",
+      "group": "read",
+      "summary": "Ask the corpus a question without running the verdict. Read-only, never writes, and its exit code is the question's, never the gate's: --search ranks requirements by relevance, --dupes ranks overlapping contracts, --design reviews the code against the OOP pillars, --review emits the machine-readable review plan, --bugs lists the known bugs by module. Exactly one mode per call. Since v8.0.0, `gate` refuses these flags and names `ask`.",
+      "arg": null,
+      "flags": [
+        {
+          "flag": "--search",
+          "help": "Rank requirements by lexical relevance to a free-text query."
+        },
+        {
+          "flag": "--dupes",
+          "help": "Rank requirement pairs whose contracts overlap, most similar first."
+        },
+        {
+          "flag": "--design",
+          "help": "Advisory design review of the code: encapsulation, abstraction, inheritance and polymorphism candidates plus file length and line width, grouped by pillar. Read-only, exit 0, never the gate."
+        },
+        {
+          "flag": "--review",
+          "help": "Emit the deterministic review plan as JSON: for one requirement, or with no id for the whole corpus."
+        },
+        {
+          "flag": "--bugs",
+          "help": "List the known bugs by module, highest priority first: `requirements/bugs/*.md` and any file `BUG_SOURCES` names. Takes --module and --prio."
+        },
+        {
+          "flag": "--module",
+          "help": "With --bugs: only modules whose name contains this, ignoring case, diacritics and punctuation."
+        },
+        {
+          "flag": "--prio",
+          "help": "With --bugs: only these priorities, as P1 or P0,P1."
+        },
+        {
+          "flag": "--i18n",
+          "help": "Removed in v8.2.0 (ADR-0047): accepted and ignored, refused from v9.0.0."
+        },
+        {
+          "flag": "--top",
+          "help": "With --search or --dupes: how many results to print."
+        },
+        {
+          "flag": "--threshold",
+          "help": "With --dupes: override the similarity threshold."
+        },
+        {
+          "flag": "--json",
+          "help": "Emit structured JSON output instead of human-readable text."
+        }
+      ]
+    },
+    {
+      "name": "sync",
+      "group": "build",
+      "summary": "The write path. Rescan code members, advance the drift baseline, and regenerate the map, the findings file and the generated integration artifacts in one step. Run after editing requirement files or tagging new code members. --accept-drift is required when a confirmed or implemented contract changed.",
+      "arg": null,
+      "flags": [
+        {
+          "flag": "--retire",
+          "help": "Take these requirements out of service instead of confirming them. Accepts one id or many; a batch retires in an order computed from the graph, under one working-tree check. Prints the blast radius; writes nothing without --apply."
+        },
+        {
+          "flag": "--release",
+          "help": "Cut a release instead of syncing: the next version planned in _planning.json above what is already declared, or the vX.Y.Z named here. Prints the plan - version files to bump, the CHANGELOG entry, the milestone the plan drops - and writes nothing without --apply. With --json it also reports the declared version, whether its tag exists and its notes, which is what a release workflow reads."
+        },
+        {
+          "flag": "--delete",
+          "help": "With --retire: also remove the block, its lock entries and its membership tags. Never a function body."
+        },
+        {
+          "flag": "--apply",
+          "help": "With --retire or --release: actually write the change. Without it, the run is a dry report."
+        },
+        {
+          "flag": "--force",
+          "help": "With --retire: proceed even though dependents still point at this requirement, or the working tree is dirty. Dependents that are already deprecated, and those retired in the same call, never block."
+        },
+        {
+          "flag": "--findings",
+          "help": "Also regenerate the aggregated open-questions file."
+        },
+        {
+          "flag": "--history",
+          "help": "Also put every requirement's contract revisions, read from git, in _map.html, where the viewer shows them under each requirement. Never in _map.json; a plain sync does not walk git for them."
+        },
+        {
+          "flag": "--attach",
+          "help": "HTML page to refresh the site's engine-owned regions in (scaffolds it if absent). Without it, `sync` refreshes docs/architecture.html when that exists."
+        },
+        {
+          "flag": "--accept-drift",
+          "help": "Explicitly advance the baseline when a confirmed or implemented contract changed. Required when those contracts differ from the lock; sync exits non-zero without it. Takes an optional reason, recorded in requirements/_driftlog.json so the waiver and its justification land in the diff."
+        },
+        {
+          "flag": "--strict",
+          "help": "Promote drift and test-link integrity from warn to error."
+        },
+        {
+          "flag": "--json",
+          "help": "With --retire or --release: emit the plan as JSON."
+        },
+        {
+          "flag": "--audit-plan",
+          "help": "Write an audit plan to requirements/_audit.json instead of syncing: a ranked set and a seeded random set of confirmed requirements, and the decision bands. Written once; an existing file is never replaced (ADR-0076)."
+        },
+        {
+          "flag": "--ranked",
+          "help": "With --audit-plan: how many requirements to rank by risk (default 25)."
+        },
+        {
+          "flag": "--random",
+          "help": "With --audit-plan: how many to draw at random from the rest (default 25)."
+        },
+        {
+          "flag": "--seed",
+          "help": "With --audit-plan: the seed of the random draw (default: today as YYYYMMDD)."
+        },
+        {
+          "flag": "--bug",
+          "help": "Add one bug to the module's file under `requirements/bugs/` instead of syncing, creating the file if needed. Needs --module; a title the module already holds needs --force. Run `sync` after it to show the bug on the map."
+        },
+        {
+          "flag": "--module",
+          "help": "With --bug: the module the bug belongs to, which names its file."
+        },
+        {
+          "flag": "--prio",
+          "help": "With --bug: P0 critical, P1 high, P2 medium (the default), P3 low or P4 minor; `*` after it marks an estimate no person has confirmed."
+        },
+        {
+          "flag": "--date",
+          "help": "With --bug: the day it was found, YYYY-MM-DD (default: today)."
+        },
+        {
+          "flag": "--where",
+          "help": "With --bug: where it is, usually `file:line`."
+        },
+        {
+          "flag": "--why",
+          "help": "With --bug: why it matters."
+        },
+        {
+          "flag": "--source",
+          "help": "With --bug: where the report came from."
+        },
+        {
+          "flag": "--fix",
+          "help": "Close one bug instead of syncing: move its row to the register, `requirements/bugs/_fixed.md`, as `FILE:REF` or `FILE REF`. A plain `sync` does the same for every `Fixes-bug: ID` trailer in the commit history."
+        },
+        {
+          "flag": "--commit",
+          "help": "With --fix: the commit that fixed it (default: HEAD)."
+        },
+        {
+          "flag": "--version",
+          "help": "With --fix: the version that fixed it (default: the repository's version file, when it has one)."
+        },
+        {
+          "flag": "--note",
+          "help": "With --fix: close without a fix, and say why."
+        },
+        {
+          "flag": "--new",
+          "help": "With --fix: the argument is a TITLE, not an id. Record a fix that never had a row, under --module's next free number, found on --date (default: the --commit's day, else today). The module's file is not written."
+        },
+        {
+          "flag": "--duplicate-of",
+          "help": "With --fix: close the bug as a duplicate of this `FILE:REF`. It is no fix, and `ask --bugs` names it under the bug it duplicates."
+        }
+      ]
+    },
+    {
+      "name": "clarify",
+      "group": "author",
+      "summary": "Ask what a requirement has not answered yet: vague terms with no threshold, numbers with no unit, clauses with no case, a missing failure path. Read-only, always exit 0, never a gate rule. --decompose is the write half of the same question: it splits a requirement into code-rung children along the bold group labels in its Description (--apply writes), or scaffolds one draft per over-long clause when it has none. Run it before implementing, so the ambiguity is resolved in the requirement instead of guessed in code.",
+      "arg": "AREA-NAME-NNN",
+      "flags": [
+        {
+          "flag": "--decompose",
+          "help": "Split a requirement into code-rung children along the bold group labels its author wrote in the Description; --apply writes them and never edits the parent. With no id, every requirement carrying groups. A requirement with no groups falls back to one draft per over-long clause."
+        },
+        {
+          "flag": "--levels",
+          "help": "Propose a V-model rung for every requirement that declares no `level:`, plus the rungs above: one draft `ARCH-<FAMILY>-001` per id-prefix family, `SYS-NEEDS-A-NAME-001` at the apex, and the `satisfies:` edges between them. --apply writes all of it, each line marked `level_source: auto`."
+        },
+        {
+          "flag": "--json",
+          "help": "Emit the questions as JSON for an agent to answer."
+        },
+        {
+          "flag": "--apply",
+          "help": "With --decompose or --levels: write the proposal instead of printing it."
+        }
+      ]
+    },
+    {
+      "name": "mcp",
+      "group": "read",
+      "summary": "Serve this repository's requirements to an AI assistant over the Model Context Protocol (stdio). Each tool is one reqmap invocation in a fresh process. Read-only unless --allow-writes.",
+      "arg": null,
+      "flags": [
+        {
+          "flag": "--allow-writes",
+          "help": "Also offer the tools that write: sync and release."
+        }
+      ]
+    }
+  ],
+  "design": {
+    "files": 13,
+    "clean_files": 11,
+    "score": 85,
+    "candidates": {
+      "encapsulation": 0,
+      "abstraction": 0,
+      "inheritance": 0,
+      "polymorphism": 0,
+      "standards": 2
+    },
+    "findings": [
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
+        "file": "scripts/ingest_emails.py",
+        "line": 221,
+        "name": "ingest_emails.py",
+        "detail": "1 line(s) wider than 120 columns, first at line 221"
+      },
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
+        "file": "scripts/sync_calendar.py",
+        "line": 133,
+        "name": "sync_calendar.py",
+        "detail": "16 line(s) wider than 120 columns, first at line 133"
+      }
+    ],
+    "advice": {
+      "line-too-long": "lines wider than the limit hide their tail in every diff and side-by-side view: wrap them"
+    }
+  },
+  "health": {
+    "score": 100,
+    "total": 14,
+    "scored": 14,
+    "healthy": 14,
+    "exempt": 0,
+    "deprecated": 0,
+    "confirmed": 14,
+    "implemented": 13,
+    "tested": 13,
+    "drafts": 0,
+    "orphans": 0,
+    "untested": 0,
+    "open_intent": 0,
+    "drift": 0,
+    "gate_errors": 0,
+    "gate_link_sync_clean": true,
+    "unhealthy": [],
+    "exempt_ids": [],
+    "gate_error_lines": []
+  },
+  "trace": {
+    "coverage": {
+      "code_files": 18,
+      "tagged_files": 18,
+      "production_files": 14,
+      "drift_files": 13
+    },
+    "suggestions": {},
+    "hygiene": {
+      "duplicates": [],
+      "title_only_confirmed": [],
+      "structural": 0
+    },
+    "vacuous": []
+  }
 }

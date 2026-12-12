@@ -1,0 +1,19 @@
+{
+  "_schema": 1,
+  "questions": {
+    "API-READ-SCORE-010": [],
+    "API-TIME-OFF-011": [],
+    "ARCH-API-001": [],
+    "DB-TIME-OFF-STORE-012": [],
+    "MCP-SERVER-009": [],
+    "PIPE-ATTRITION-003": [],
+    "PIPE-CALENDAR-007": [],
+    "PIPE-CLUSTER-004": [],
+    "PIPE-COMPLIANCE-005": [],
+    "PIPE-EMAIL-INTAKE-006": [],
+    "PIPE-INGEST-HR-001": [],
+    "PIPE-ORCHESTRATOR-008": [],
+    "PIPE-TEAM-METRICS-002": [],
+    "SYS-HR-INSIGHT-001": []
+  }
+}

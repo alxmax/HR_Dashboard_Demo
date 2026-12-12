@@ -1,3 +1,4 @@
+-- implements: DB-TIME-OFF-STORE-012
 -- Leave requests submitted through POST /api/time-off.
 -- The table is public-write demo storage: rows are capped and wiped daily.
 CREATE TABLE IF NOT EXISTS time_off_requests (

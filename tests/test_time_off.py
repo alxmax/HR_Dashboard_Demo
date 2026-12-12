@@ -1,3 +1,4 @@
+# tested-by: API-TIME-OFF-011, DB-TIME-OFF-STORE-012, ARCH-API-001
 import os
 import sys
 from pathlib import Path
@@ -112,3 +113,24 @@ def test_cron_reset_requires_secret(db):
     r = client.get("/api/cron/reset-time-off", headers={"authorization": "Bearer test-secret"})
     assert r.status_code == 200 and r.json() == {"deleted": 1}
     assert client.get("/api/time-off").json() == []
+
+
+@needs_db
+def test_database_rejects_reversed_dates(db):
+    import psycopg
+
+    client.get("/api/time-off")  # first request creates the table
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with psycopg.connect(db) as conn:
+            conn.execute(
+                "INSERT INTO time_off_requests (emp_id, leave_type, date_from, date_to, client_hash)"
+                " VALUES ('E001', 'Vacation', '2026-12-10', '2026-12-01', 'x')"
+            )
+
+
+def test_migrate_cli_requires_database_url():
+    import subprocess
+
+    env = {k: v for k, v in os.environ.items() if k != "DATABASE_URL"}
+    r = subprocess.run([sys.executable, str(ROOT / "db" / "migrate.py")], env=env, capture_output=True, text=True)
+    assert r.returncode != 0 and "DATABASE_URL" in r.stderr

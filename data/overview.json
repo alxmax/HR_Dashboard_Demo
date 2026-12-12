@@ -15,16 +15,16 @@
     "n_medium_risk": 14,
     "random_state": 42
   },
-  "build_date": "2026-05-13",
+  "build_date": "2026-05-14",
   "compliance_summary": {
     "n_compliant": 22,
     "n_employees": 50,
     "n_expired": 17,
     "n_expiring": 11,
-    "n_missing_first_aid": 12,
+    "n_first_aid_not_required": 12,
     "n_overtime": 0,
     "overtime_threshold_hours": 1800,
-    "reference_today": "2026-05-13",
+    "reference_today": "2026-05-14",
     "warn_window_days": 60
   },
   "pipeline_stages": [
@@ -59,6 +59,18 @@
         "data/compliance.json"
       ],
       "stage": "check_compliance"
+    },
+    {
+      "outputs": [
+        "data/time_off.csv"
+      ],
+      "stage": "ingest_emails"
+    },
+    {
+      "outputs": [
+        "data/calendar.json"
+      ],
+      "stage": "sync_calendar"
     }
   ],
   "recommendations_summary": {
@@ -79,7 +91,7 @@
     "n_teams": 8,
     "random_state": 42
   },
-  "reference_today": "2026-05-13",
+  "reference_today": "2026-05-14",
   "top_line": {
     "avg_comp_ratio": 1.016,
     "avg_perf_score": 4.04,
