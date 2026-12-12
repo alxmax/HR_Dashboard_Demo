@@ -1,4 +1,4 @@
-# tested-by: DRAFT-API-INDEX, PIPE-ATTRITION-003
+# tested-by: API-READ-SCORE-010, PIPE-ATTRITION-003
 import json
 import sys
 from pathlib import Path

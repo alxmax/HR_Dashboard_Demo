@@ -21,7 +21,9 @@ Every line in this section is binding.
 - `StandardScaler` standardizes those features before fitting, so a large-unit column cannot dominate the result.
 - `IsolationForest` runs with `n_estimators=200`, `contamination=0.2` and `random_state=42`, which keeps repeated runs identical.
 - Raw anomaly scores are negated, so a higher number means more anomalous.
-- Negated scores are then rescaled to the range 0 to 1, against the minimum and maximum of the current cohort.
+- `fit()` exports the fitted scaler, every tree's nodes and the cohort's raw-score minimum and maximum to `data/attrition_model.json`, written with `sort_keys=True`.
+- `scripts/attrition_model.py` scores rows from that export with numpy alone, and its raw scores equal `-IsolationForest.score_samples` within 1e-9.
+- Negated scores are then rescaled to the range 0 to 1, against the minimum and maximum of the current cohort, and clipped to that range for a row outside the cohort.
 - When every employee scores identically, the normalized score is zero for all of them, which avoids a divide-by-zero.
 - `risk_label` is `high` from 0.66 up, `medium` from 0.40 to below 0.66, and `low` below 0.40.
 - `top_signals` lists the three features with the largest absolute standardized value for that employee, each with its signed z-score rounded to two decimals.
@@ -39,9 +41,11 @@ Every line in this section is binding.
 - AC-3: Given an employee scoring 0.399, when the label is assigned, then `risk_label` is `low`.
 - AC-4: Given any output record, when `top_signals` is read, then it holds exactly three entries, each naming a feature from `FEATURE_COLS`.
 - AC-5: Given the output payload, when the summary is checked, then the three label counts sum to `n_employees`.
+- AC-6: Given the exported model and the sample cohort, when the numpy scorer and scikit-learn score the same rows, then their raw scores differ by less than 1e-9.
 
 ## WHERE — Current implementation
 - `scripts/score_attrition_risk.py`
+- `scripts/attrition_model.py`
 
 ## Notes & limitations
 - No labelled outcome data exists, so the model is never evaluated for accuracy, only for stability. The score is a triage prompt, not a prediction.

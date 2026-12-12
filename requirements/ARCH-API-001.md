@@ -4,21 +4,28 @@ status: draft
 level: architecture
 layer: feature
 owner: auto
-level_source: auto
-satisfies: [SYS-NEEDS-A-NAME-001]
+satisfies: [SYS-HR-INSIGHT-001]
 ---
 
-# api
+# Backend API: read, score and store leave requests
 
-> PROPOSED grouping, not a capability. The engine had one structural signal — the directory `api` — and a directory is not a capability. Rename this to the thing these 2 behaviour group(s) together let a user do, merge it with a sibling, or delete it and re-point its children.
+> One FastAPI application deployed as a single Vercel Python function, backed by one
+> Postgres table. It groups the read and scoring endpoints, the leave-request
+> endpoints and their storage.
 
 ## Description
 Every bullet below is binding.
-- TODO: one obligation this capability owes. [[DRAFT-API-INDEX]]
-- TODO: one obligation this capability owes. [[DRAFT-API-TIME-OFF]]
+- The API serves employees, teams and attrition scores from the pipeline's artifacts. [[API-READ-SCORE-010]]
+- The API stores and lists leave requests in Postgres behind validation and abuse limits. [[API-TIME-OFF-011]]
+- The API creates the leave-request table itself on a database that does not have it yet. [[DB-TIME-OFF-STORE-012]]
+- The API never imports scikit-learn at runtime.
 
 ## Cases
 CASE-1
-  Given  TODO
-  When   TODO
-  Then   TODO
+  Given  the deployed function
+  When   its dependency set is listed
+  Then   it contains fastapi, numpy and psycopg, and no scikit-learn or pandas
+CASE-2
+  Given  a fresh Postgres database with no tables
+  When   the first request reaches a leave-request endpoint
+  Then   the table exists and the request is answered

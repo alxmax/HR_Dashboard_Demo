@@ -1,17 +1,15 @@
 {
   "_schema": 2,
   "members": {
-    "DRAFT-API-INDEX": {
-      "api/index.py": "1db3d63a8d771395fec0b15e7d563e21e035a844c9474ad5476ec7e05a6ab018"
+    "API-READ-SCORE-010": {
+      "api/index.py": "994c200f602936a003eb14d928cbeec9f38e52e8860f4cd337e1b6460f468773"
     },
-    "DRAFT-API-TIME-OFF": {
-      "api/_time_off.py": "c49409f714957ac3d6d09724c5c45865e1d59a25bc762b2d3797b6890326d0bc"
+    "API-TIME-OFF-011": {
+      "api/_time_off.py": "8b1ef03451ef68675ed71c49c887bcf50004cb2b99151e6068a82e6d9f95e169"
     },
-    "DRAFT-DB-001-TIME-OFF-REQUESTS": {
-      "db/001_time_off_requests.sql": "830be8cb78ea3830c3cd7eccec29876235928cf6b4edf2a30c21e8ec1a901ebe"
-    },
-    "DRAFT-DB-MIGRATE": {
-      "db/migrate.py": "69b2a8bf6f806d5350c6f2b7b95fa79df35684e1c1466ef100081f7c03aa57f3"
+    "DB-TIME-OFF-STORE-012": {
+      "db/001_time_off_requests.sql": "f9f4c908fa66b7ad8d54255f0ea5a709739f44367f79854e94611f12f2d422e6",
+      "db/migrate.py": "3e1822505c30a8d8ed91e97f50a533a382ea0bc319e51f4fcf28c1e0f57a61c9"
     },
     "MCP-SERVER-009": {
       "scripts/mcp_server.py": "12141f2abe472b42099125059471cfae732dc57f9fd7db95ab142116810a14fb"

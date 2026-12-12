@@ -3,140 +3,33 @@
   "repo": "alxmax/HR_Dashboard_Demo",
   "nodes": [
     {
-      "id": "ARCH-API-001",
-      "layer": "feature",
-      "level": "architecture",
-      "status": "draft",
-      "area": "ARCH",
-      "title": "api",
-      "intent": "PROPOSED grouping, not a capability. The engine had one structural signal — the directory `api` — and a directory is not a capability. Rename this to the thing these 2 behaviour group(s) together let a user do, merge it with a sibling, or delete it and re-point its children.",
-      "contract": [
-        "TODO: one obligation this capability owes. [[DRAFT-API-INDEX]]",
-        "TODO: one obligation this capability owes. [[DRAFT-API-TIME-OFF]]"
-      ],
-      "verify": [],
-      "notes": [],
-      "current_impl": [],
-      "accept": "CASE-1\n  Given  TODO\n  When   TODO\n  Then   TODO",
-      "input": "",
-      "output": "",
-      "desc": "",
-      "depends_on": [],
-      "used_by": [],
-      "satisfies": [
-        "SYS-NEEDS-A-NAME-001"
-      ],
-      "satisfied_by": [
-        "DRAFT-API-INDEX",
-        "DRAFT-API-TIME-OFF"
-      ],
-      "members": [],
-      "test_exempt": null,
-      "milestone": null,
-      "priority": "",
-      "risks": [
-        {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        }
-      ],
-      "clarify": [
-        {
-          "rule": "no-failure-case",
-          "severity": "advisory",
-          "basis": "wording",
-          "where": "Cases",
-          "quote": "",
-          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
-          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
-        }
-      ]
-    },
-    {
-      "id": "ARCH-DB-001",
-      "layer": "feature",
-      "level": "architecture",
-      "status": "draft",
-      "area": "ARCH",
-      "title": "db",
-      "intent": "PROPOSED grouping, not a capability. The engine had one structural signal — the directory `db` — and a directory is not a capability. Rename this to the thing these 2 behaviour group(s) together let a user do, merge it with a sibling, or delete it and re-point its children.",
-      "contract": [
-        "TODO: one obligation this capability owes. [[DRAFT-DB-001-TIME-OFF-REQUESTS]]",
-        "TODO: one obligation this capability owes. [[DRAFT-DB-MIGRATE]]"
-      ],
-      "verify": [],
-      "notes": [],
-      "current_impl": [],
-      "accept": "CASE-1\n  Given  TODO\n  When   TODO\n  Then   TODO",
-      "input": "",
-      "output": "",
-      "desc": "",
-      "depends_on": [],
-      "used_by": [],
-      "satisfies": [
-        "SYS-NEEDS-A-NAME-001"
-      ],
-      "satisfied_by": [
-        "DRAFT-DB-001-TIME-OFF-REQUESTS",
-        "DRAFT-DB-MIGRATE"
-      ],
-      "members": [],
-      "test_exempt": null,
-      "milestone": null,
-      "priority": "",
-      "risks": [
-        {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        }
-      ],
-      "clarify": [
-        {
-          "rule": "no-failure-case",
-          "severity": "advisory",
-          "basis": "wording",
-          "where": "Cases",
-          "quote": "",
-          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
-          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
-        }
-      ]
-    },
-    {
-      "id": "DRAFT-API-INDEX",
+      "id": "API-READ-SCORE-010",
       "layer": "feature",
       "level": "code",
       "status": "draft",
-      "area": "DRAFT",
-      "title": "index",
-      "intent": "DRAFT extracted from api/index.py. Describes observed behavior, not validated intent.",
+      "area": "API",
+      "title": "Read endpoints and live attrition scoring",
+      "intent": "`GET` endpoints return the pipeline's JSON artifacts unchanged. `POST /api/score` scores one employee against the model the pipeline trained and exported.",
       "contract": [
-        "TODO: the observed behavior (characterization — correctness UNVERIFIED)."
+        "`GET /api/health` returns `{\"status\": \"ok\"}` with status 200.",
+        "`GET /api/employees` returns `data/employees.json` unchanged, and `GET /api/teams` returns `data/teams.json` unchanged.",
+        "`GET /api/employees/{emp_id}` returns that employee, or status 404 when no employee has that id.",
+        "`POST /api/score` accepts exactly the six model features; an unknown or missing field, or a value outside its range, returns status 422.",
+        "The accepted ranges are tenure 0 to 45 years, pay ratio 0.3 to 3.0, performance 1 to 5, days since review 0 to 1000, promotions 0 to 20 and training hours 0 to 500.",
+        "`POST /api/score` returns `risk_score` rounded to 3 decimals and clipped to 0 to 1, `risk_label`, and the three strongest `top_signals`, computed by `scripts/attrition_model.py` from `data/attrition_model.json`.",
+        "The model is never refit on request input, so the same request always returns the same response.",
+        "Interactive documentation is served at `/api/docs` and the OpenAPI schema at `/api/openapi.json`."
       ],
-      "verify": [
-        "Observed at `api/index.py:23`: `import attrition_model # noqa: E402` silences a check. Intended, or a bug the check found?",
-        "Observed at `api/index.py:24`: `from api._time_off import router as time_off_router # noq...` silences a check. Intended, or a bug the check found?",
-        "Observed at `api/index.py:82`: `raise HTTPException(status_code=404, detail=f\"employee {e...` is an unnamed number. What does it stand for, and in what unit?"
-      ],
+      "verify": [],
       "notes": [],
-      "current_impl": [
-        "api/index.py Observed surface (auto, non-binding — an authoring hint, not the contract):",
-        "module: HR Dashboard REST API (FastAPI), deployed as a Vercel Python function.",
-        "`def _load(name)`",
-        "`class ScoreRequest`",
-        "`class Signal`",
-        "`class ScoreResponse`",
-        "`def health()`",
-        "`def employees()`",
-        "`def employee(emp_id)`",
-        "`def teams()`",
-        "`def score(req)`"
-      ],
-      "accept": "- characterization: current behavior captured, correctness UNVERIFIED",
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  each of the 50 employees' six features\n  When   they are posted to `/api/score`\n  Then   `risk_score`, `risk_label` and `top_signals` equal that employee's record in `data/ai_attrition.json`\nCASE-2\n  Given  a score request with `perf_score` 6, or with an extra field `salary`\n  When   it is posted\n  Then   the response status is 422\nCASE-3\n  Given  the same score request sent twice\n  When   both responses are compared\n  Then   their bodies are byte-identical\nCASE-4\n  Given  employee id `E999`\n  When   `/api/employees/E999` is requested\n  Then   the response status is 404\nCASE-5\n  Given  a score request missing `perf_score`\n  When   it is posted\n  Then   the response status is 422\nCASE-6\n  Given  the running API\n  When   `/api/docs` and `/api/openapi.json` are requested\n  Then   both return 200 and the schema lists `/api/score`",
       "input": "",
       "output": "",
       "desc": "",
-      "depends_on": [],
+      "depends_on": [
+        "PIPE-ATTRITION-003"
+      ],
       "used_by": [],
       "satisfies": [
         "ARCH-API-001"
@@ -167,54 +60,44 @@
       ],
       "clarify": [
         {
-          "rule": "no-failure-case",
+          "rule": "clause-without-case",
           "severity": "advisory",
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
-          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
+          "question": "There are 8 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
     },
     {
-      "id": "DRAFT-API-TIME-OFF",
+      "id": "API-TIME-OFF-011",
       "layer": "feature",
       "level": "code",
       "status": "draft",
-      "area": "DRAFT",
-      "title": "_time_off",
-      "intent": "DRAFT extracted from api/_time_off.py. Describes observed behavior, not validated intent.",
+      "area": "API",
+      "title": "Leave requests: public write endpoint with validation and abuse limits",
+      "intent": "`POST /api/time-off` and `GET /api/time-off` on a public demo with no login, so every guard is part of the contract.",
       "contract": [
-        "TODO: the observed behavior (characterization — correctness UNVERIFIED)."
+        "`POST /api/time-off` stores a request and returns it with status 201; `GET /api/time-off` lists the latest 50, newest first.",
+        "A request is rejected with status 422 when `emp_id` is not in `data/employees.json`, `leave_type` is not Medical, Vacation, Training or Personal, `date_to` is before `date_from`, the range spans 60 days or more, `note` exceeds 280 characters or contains `<` or `>`, or a field is unknown or missing.",
+        "A client may store at most 5 requests per 10 minutes; the sixth returns status 429.",
+        "The table holds at most 200 rows; a request beyond that returns status 409.",
+        "The cap and rate checks run under one advisory lock, so concurrent requests cannot exceed either limit.",
+        "The client's IP address is stored only as a salted HMAC, and no response includes it.",
+        "`GET /api/cron/reset-time-off` deletes every row when called with `Authorization: Bearer $CRON_SECRET` and returns status 401 otherwise; Vercel Cron calls it daily at 03:00 UTC.",
+        "Without `DATABASE_URL`, both endpoints return status 503."
       ],
-      "verify": [
-        "Observed at `api/_time_off.py:94`: `raise HTTPException(status_code=503, detail=\"database not...` is an unnamed number. What does it stand for, and in what unit?",
-        "Observed at `api/_time_off.py:95`: `conn = psycopg.connect(url, row_factory=dict_row, connect...` is an unnamed number. What does it stand for, and in what unit?",
-        "Observed at `api/_time_off.py:122`: `@router.post(\"/api/time-off\", status_code=201, response_m...` is an unnamed number. What does it stand for, and in what unit?",
-        "Observed at `api/_time_off.py:133`: `raise HTTPException(status_code=429, detail=\"too many req...` is an unnamed number. What does it stand for, and in what unit?",
-        "Observed at `api/_time_off.py:136`: `raise HTTPException(status_code=409, detail=\"demo storage...` is an unnamed number. What does it stand for, and in what unit?",
-        "Observed at `api/_time_off.py:157`: `raise HTTPException(status_code=401, detail=\"unauthorized\")` is an unnamed number. What does it stand for, and in what unit?"
-      ],
+      "verify": [],
       "notes": [],
-      "current_impl": [
-        "api/_time_off.py Observed surface (auto, non-binding — an authoring hint, not the contract):",
-        "module: POST/GET /api/time-off: leave requests stored in Postgres (Neon).",
-        "`def known_emp_ids()`",
-        "`class TimeOffRequest`",
-        "`class TimeOffRecord`",
-        "`def _connect()`",
-        "`def _client_hash(request)`",
-        "`def _public(row)`",
-        "`def create_time_off(req, request)`",
-        "`def list_time_off()`",
-        "`def reset_time_off(authorization)`"
-      ],
-      "accept": "- characterization: current behavior captured, correctness UNVERIFIED",
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  a valid request from one client\n  When   it is posted and the list is read\n  Then   the response is 201 and the list holds that request without any client hash\nCASE-2\n  Given  five stored requests from one client within 10 minutes\n  When   the same client posts a sixth\n  Then   the response is 429, and a request from another client is still accepted\nCASE-3\n  Given  200 stored rows\n  When   any client posts a valid request\n  Then   the response is 409\nCASE-4\n  Given  a note containing `<script>`\n  When   it is posted\n  Then   the response is 422 and nothing is stored\nCASE-5\n  Given  a reset call with no or a wrong bearer token\n  When   it reaches `/api/cron/reset-time-off`\n  Then   the response is 401 and the rows remain\nCASE-6\n  Given  no `DATABASE_URL` in the environment\n  When   a valid request is posted\n  Then   the response status is 503",
       "input": "",
       "output": "",
       "desc": "",
-      "depends_on": [],
+      "depends_on": [
+        "DB-TIME-OFF-STORE-012"
+      ],
       "used_by": [],
       "satisfies": [
         "ARCH-API-001"
@@ -241,54 +124,48 @@
       ],
       "clarify": [
         {
-          "rule": "no-failure-case",
+          "rule": "clause-without-case",
           "severity": "advisory",
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
-          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
+          "question": "There are 8 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
     },
     {
-      "id": "DRAFT-DB-001-TIME-OFF-REQUESTS",
+      "id": "ARCH-API-001",
       "layer": "feature",
-      "level": "code",
+      "level": "architecture",
       "status": "draft",
-      "area": "DRAFT",
-      "title": "001_time_off_requests",
-      "intent": "DRAFT extracted from db/001_time_off_requests.sql. Describes observed behavior, not validated intent.",
+      "area": "ARCH",
+      "title": "Backend API: read, score and store leave requests",
+      "intent": "One FastAPI application deployed as a single Vercel Python function, backed by one Postgres table. It groups the read and scoring endpoints, the leave-request endpoints and their storage.",
       "contract": [
-        "TODO: the observed behavior (characterization — correctness UNVERIFIED)."
+        "The API serves employees, teams and attrition scores from the pipeline's artifacts. [[API-READ-SCORE-010]]",
+        "The API stores and lists leave requests in Postgres behind validation and abuse limits. [[API-TIME-OFF-011]]",
+        "The API creates the leave-request table itself on a database that does not have it yet. [[DB-TIME-OFF-STORE-012]]",
+        "The API never imports scikit-learn at runtime."
       ],
-      "verify": [
-        "TODO: anything that looks like an accident (swallowed error, magic constant, dead branch) — intended, or a bug to fix?"
-      ],
+      "verify": [],
       "notes": [],
-      "current_impl": [
-        "db/001_time_off_requests.sql In `db/001_time_off_requests.sql`, swallowed errors, unnamed numbers and dead code were not looked for, because no parser reads this language."
-      ],
-      "accept": "- characterization: current behavior captured, correctness UNVERIFIED",
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  the deployed function\n  When   its dependency set is listed\n  Then   it contains fastapi, numpy and psycopg, and no scikit-learn or pandas\nCASE-2\n  Given  a fresh Postgres database with no tables\n  When   the first request reaches a leave-request endpoint\n  Then   the table exists and the request is answered",
       "input": "",
       "output": "",
       "desc": "",
       "depends_on": [],
       "used_by": [],
       "satisfies": [
-        "ARCH-DB-001"
+        "SYS-HR-INSIGHT-001"
       ],
-      "satisfied_by": [],
-      "members": [
-        {
-          "role": "implements",
-          "loc": "db/001_time_off_requests.sql:1"
-        },
-        {
-          "role": "tested-by",
-          "loc": "tests/test_time_off.py:1"
-        }
+      "satisfied_by": [
+        "API-READ-SCORE-010",
+        "API-TIME-OFF-011",
+        "DB-TIME-OFF-STORE-012"
       ],
+      "members": [],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
@@ -298,50 +175,43 @@
           "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
         }
       ],
-      "clarify": [
-        {
-          "rule": "no-failure-case",
-          "severity": "advisory",
-          "basis": "wording",
-          "where": "Cases",
-          "quote": "",
-          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
-          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
-        }
-      ]
+      "clarify": []
     },
     {
-      "id": "DRAFT-DB-MIGRATE",
-      "layer": "feature",
+      "id": "DB-TIME-OFF-STORE-012",
+      "layer": "bus",
       "level": "code",
       "status": "draft",
-      "area": "DRAFT",
-      "title": "migrate",
-      "intent": "DRAFT extracted from db/migrate.py. Describes observed behavior, not validated intent.",
+      "area": "DB",
+      "title": "Leave-request table and its idempotent migration",
+      "intent": "One table, created by idempotent SQL that the API applies on its first database request per cold start, so no one handles the database credentials locally.",
       "contract": [
-        "TODO: the observed behavior (characterization — correctness UNVERIFIED)."
+        "`time_off_requests` stores id, emp_id, leave_type, date_from, date_to, note, client_hash and created_at.",
+        "The database itself rejects a leave type outside Medical, Vacation, Training and Personal, a `date_to` before `date_from`, and a note longer than 280 characters.",
+        "Every file in `db/*.sql` is idempotent and is applied in filename order.",
+        "The API applies the migrations once per cold start and per database URL, before its first query.",
+        "`python db/migrate.py` applies the same files to `$DATABASE_URL` and exits with an error when it is not set."
       ],
-      "verify": [
-        "TODO: anything that looks like an accident (swallowed error, magic constant, dead branch) — intended, or a bug to fix?"
-      ],
+      "verify": [],
       "notes": [],
-      "current_impl": [
-        "db/migrate.py Observed surface (auto, non-binding — an authoring hint, not the contract):",
-        "module: Apply db/*.sql in filename order. Every file is idempotent.",
-        "`def apply(conn)`",
-        "`def migrate(url)`"
-      ],
-      "accept": "- characterization: current behavior captured, correctness UNVERIFIED",
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  a database without the table\n  When   the first `GET /api/time-off` arrives\n  Then   the table is created and the response is an empty list\nCASE-2\n  Given  a database that already has the table\n  When   the migrations run again\n  Then   they succeed and the existing rows are unchanged\nCASE-3\n  Given  the table\n  When   a row with `date_to` before `date_from` is inserted directly in SQL\n  Then   the database rejects it with a check violation\nCASE-4\n  Given  no `DATABASE_URL` in the environment\n  When   `python db/migrate.py` runs\n  Then   it exits non-zero and names the missing variable",
       "input": "",
       "output": "",
       "desc": "",
       "depends_on": [],
-      "used_by": [],
+      "used_by": [
+        "API-TIME-OFF-011"
+      ],
       "satisfies": [
-        "ARCH-DB-001"
+        "ARCH-API-001"
       ],
       "satisfied_by": [],
       "members": [
+        {
+          "role": "implements",
+          "loc": "db/001_time_off_requests.sql:1"
+        },
         {
           "role": "implements",
           "loc": "db/migrate.py:1"
@@ -362,13 +232,13 @@
       ],
       "clarify": [
         {
-          "rule": "no-failure-case",
+          "rule": "clause-without-case",
           "severity": "advisory",
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
-          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
+          "question": "There are 5 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
     },
@@ -464,7 +334,9 @@
         "`StandardScaler` standardizes those features before fitting, so a large-unit column cannot dominate the result.",
         "`IsolationForest` runs with `n_estimators=200`, `contamination=0.2` and `random_state=42`, which keeps repeated runs identical.",
         "Raw anomaly scores are negated, so a higher number means more anomalous.",
-        "Negated scores are then rescaled to the range 0 to 1, against the minimum and maximum of the current cohort.",
+        "`fit()` exports the fitted scaler, every tree's nodes and the cohort's raw-score minimum and maximum to `data/attrition_model.json`, written with `sort_keys=True`.",
+        "`scripts/attrition_model.py` scores rows from that export with numpy alone, and its raw scores equal `-IsolationForest.score_samples` within 1e-9.",
+        "Negated scores are then rescaled to the range 0 to 1, against the minimum and maximum of the current cohort, and clipped to that range for a row outside the cohort.",
         "When every employee scores identically, the normalized score is zero for all of them, which avoids a divide-by-zero.",
         "`risk_label` is `high` from 0.66 up, `medium` from 0.40 to below 0.66, and `low` below 0.40.",
         "`top_signals` lists the three features with the largest absolute standardized value for that employee, each with its signed z-score rounded to two decimals.",
@@ -480,9 +352,10 @@
         "No labelled outcome data exists, so the model is never evaluated for accuracy, only for stability. The score is a triage prompt, not a prediction."
       ],
       "current_impl": [
-        "`scripts/score_attrition_risk.py`"
+        "`scripts/score_attrition_risk.py`",
+        "`scripts/attrition_model.py`"
       ],
-      "accept": "- AC-1: Given the sample cohort, when `build_attrition()` runs in two separate processes, then every employee receives the same `risk_score` in both.\n- AC-2: Given an employee scoring exactly 0.66, when the label is assigned, then `risk_label` is `high`.\n- AC-3: Given an employee scoring 0.399, when the label is assigned, then `risk_label` is `low`.\n- AC-4: Given any output record, when `top_signals` is read, then it holds exactly three entries, each naming a feature from `FEATURE_COLS`.\n- AC-5: Given the output payload, when the summary is checked, then the three label counts sum to `n_employees`.",
+      "accept": "- AC-1: Given the sample cohort, when `build_attrition()` runs in two separate processes, then every employee receives the same `risk_score` in both.\n- AC-2: Given an employee scoring exactly 0.66, when the label is assigned, then `risk_label` is `high`.\n- AC-3: Given an employee scoring 0.399, when the label is assigned, then `risk_label` is `low`.\n- AC-4: Given any output record, when `top_signals` is read, then it holds exactly three entries, each naming a feature from `FEATURE_COLS`.\n- AC-5: Given the output payload, when the summary is checked, then the three label counts sum to `n_employees`.\n- AC-6: Given the exported model and the sample cohort, when the numpy scorer and scikit-learn score the same rows, then their raw scores differ by less than 1e-9.",
       "input": "",
       "output": "",
       "desc": "",
@@ -490,6 +363,7 @@
         "PIPE-INGEST-HR-001"
       ],
       "used_by": [
+        "API-READ-SCORE-010",
         "PIPE-ORCHESTRATOR-008"
       ],
       "satisfies": [],
@@ -528,7 +402,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 11 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 13 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         },
         {
@@ -1129,20 +1003,23 @@
       ]
     },
     {
-      "id": "SYS-NEEDS-A-NAME-001",
+      "id": "SYS-HR-INSIGHT-001",
       "layer": "need",
       "level": "system",
       "status": "draft",
       "area": "SYS",
-      "title": "NAME THIS NEED",
-      "intent": "The engine cannot read a stakeholder need out of source code, so it left this hole rather than invent one. Replace the title and the clause below with the outcome a user actually wants, then rename the file and the id. Every architecture draft points here until you do. One need is rarely enough: this can become the apex. Write one sub-need per user group or business outcome, each `level: system` with `satisfies:` this id, and move every architecture draft under the one sub-need it serves.",
+      "title": "HR sees who needs attention and who is away, in one place",
+      "intent": "The stakeholder need the live backend serves: an HR practitioner checks retention risk and leave requests without a spreadsheet, and a technical reader can see and call the same data through a documented API.",
       "contract": [
-        "TODO: the outcome a user wants, in their words, not the system's."
+        "An HR practitioner sees each employee's retention-risk label and the signals behind it.",
+        "An HR practitioner can record a leave request and see it listed with the other requests.",
+        "A technical reader can call the same data and scoring through a documented HTTP API.",
+        "The dashboard stays readable when the API is unreachable, from the data inlined in the page."
       ],
       "verify": [],
       "notes": [],
       "current_impl": [],
-      "accept": "CASE-1\n  Given  TODO\n  When   TODO\n  Then   TODO",
+      "accept": "CASE-1\n  Given  the live dashboard and a reachable API\n  When   an HR practitioner submits a valid leave request\n  Then   the request appears in the list of stored requests without reloading the page\nCASE-2\n  Given  the dashboard opened from disk with no network\n  When   the page loads\n  Then   every tab renders from the inlined data and the header reads \"Offline snapshot\"",
       "input": "",
       "output": "",
       "desc": "",
@@ -1150,8 +1027,7 @@
       "used_by": [],
       "satisfies": [],
       "satisfied_by": [
-        "ARCH-API-001",
-        "ARCH-DB-001"
+        "ARCH-API-001"
       ],
       "members": [],
       "test_exempt": null,
@@ -1163,10 +1039,28 @@
           "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
         }
       ],
-      "clarify": []
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 4 clauses and 2 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
     }
   ],
   "edges": [
+    [
+      "API-READ-SCORE-010",
+      "PIPE-ATTRITION-003"
+    ],
+    [
+      "API-TIME-OFF-011",
+      "DB-TIME-OFF-STORE-012"
+    ],
     [
       "MCP-SERVER-009",
       "PIPE-ORCHESTRATOR-008"
@@ -1218,28 +1112,20 @@
   ],
   "upstream_edges": [
     [
+      "API-READ-SCORE-010",
+      "ARCH-API-001"
+    ],
+    [
+      "API-TIME-OFF-011",
+      "ARCH-API-001"
+    ],
+    [
       "ARCH-API-001",
-      "SYS-NEEDS-A-NAME-001"
+      "SYS-HR-INSIGHT-001"
     ],
     [
-      "ARCH-DB-001",
-      "SYS-NEEDS-A-NAME-001"
-    ],
-    [
-      "DRAFT-API-INDEX",
+      "DB-TIME-OFF-STORE-012",
       "ARCH-API-001"
-    ],
-    [
-      "DRAFT-API-TIME-OFF",
-      "ARCH-API-001"
-    ],
-    [
-      "DRAFT-DB-001-TIME-OFF-REQUESTS",
-      "ARCH-DB-001"
-    ],
-    [
-      "DRAFT-DB-MIGRATE",
-      "ARCH-DB-001"
     ]
   ],
   "todos": [],
@@ -1594,15 +1480,15 @@
   },
   "health": {
     "score": 0,
-    "total": 16,
-    "scored": 16,
+    "total": 14,
+    "scored": 14,
     "healthy": 0,
     "exempt": 0,
     "deprecated": 0,
     "confirmed": 0,
-    "implemented": 13,
-    "tested": 5,
-    "drafts": 7,
+    "implemented": 12,
+    "tested": 4,
+    "drafts": 5,
     "orphans": 0,
     "untested": 8,
     "open_intent": 9,
@@ -1610,6 +1496,20 @@
     "gate_errors": 0,
     "gate_link_sync_clean": true,
     "unhealthy": [
+      {
+        "id": "API-READ-SCORE-010",
+        "status": "draft",
+        "why": [
+          "not confirmed"
+        ]
+      },
+      {
+        "id": "API-TIME-OFF-011",
+        "status": "draft",
+        "why": [
+          "not confirmed"
+        ]
+      },
       {
         "id": "ARCH-API-001",
         "status": "draft",
@@ -1620,37 +1520,7 @@
         ]
       },
       {
-        "id": "ARCH-DB-001",
-        "status": "draft",
-        "why": [
-          "not confirmed",
-          "not implemented",
-          "not tested"
-        ]
-      },
-      {
-        "id": "DRAFT-API-INDEX",
-        "status": "draft",
-        "why": [
-          "not confirmed"
-        ]
-      },
-      {
-        "id": "DRAFT-API-TIME-OFF",
-        "status": "draft",
-        "why": [
-          "not confirmed"
-        ]
-      },
-      {
-        "id": "DRAFT-DB-001-TIME-OFF-REQUESTS",
-        "status": "draft",
-        "why": [
-          "not confirmed"
-        ]
-      },
-      {
-        "id": "DRAFT-DB-MIGRATE",
+        "id": "DB-TIME-OFF-STORE-012",
         "status": "draft",
         "why": [
           "not confirmed"
@@ -1737,7 +1607,7 @@
         ]
       },
       {
-        "id": "SYS-NEEDS-A-NAME-001",
+        "id": "SYS-HR-INSIGHT-001",
         "status": "draft",
         "why": [
           "not confirmed"
@@ -1789,14 +1659,7 @@
       }
     },
     "hygiene": {
-      "duplicates": [
-        [
-          "DRAFT-API-INDEX",
-          "DRAFT-API-TIME-OFF",
-          "DRAFT-DB-001-TIME-OFF-REQUESTS",
-          "DRAFT-DB-MIGRATE"
-        ]
-      ],
+      "duplicates": [],
       "title_only_confirmed": [],
       "structural": 0
     },

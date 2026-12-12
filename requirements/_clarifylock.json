@@ -1,12 +1,10 @@
 {
   "_schema": 1,
   "questions": {
+    "API-READ-SCORE-010": [],
+    "API-TIME-OFF-011": [],
     "ARCH-API-001": [],
-    "ARCH-DB-001": [],
-    "DRAFT-API-INDEX": [],
-    "DRAFT-API-TIME-OFF": [],
-    "DRAFT-DB-001-TIME-OFF-REQUESTS": [],
-    "DRAFT-DB-MIGRATE": [],
+    "DB-TIME-OFF-STORE-012": [],
     "MCP-SERVER-009": [],
     "PIPE-ATTRITION-003": [],
     "PIPE-CALENDAR-007": [],
@@ -16,6 +14,6 @@
     "PIPE-INGEST-HR-001": [],
     "PIPE-ORCHESTRATOR-008": [],
     "PIPE-TEAM-METRICS-002": [],
-    "SYS-NEEDS-A-NAME-001": []
+    "SYS-HR-INSIGHT-001": []
   }
 }
