@@ -1,8 +1,9 @@
 """HR Dashboard REST API (FastAPI), deployed as a Vercel Python function.
 
-Read-only and stateless: it serves the pipeline's artifacts from ``data/`` and
-scores attrition risk with the numpy-only model in ``scripts/attrition_model.py``
-(no scikit-learn at runtime, see that module's docstring).
+Serves the pipeline's artifacts from ``data/``, scores attrition risk with the
+numpy-only model in ``scripts/attrition_model.py`` (no scikit-learn at runtime,
+see that module's docstring), and stores leave requests in Postgres
+(``api/_time_off.py``).
 """
 from __future__ import annotations
 
@@ -18,7 +19,9 @@ from pydantic import BaseModel, ConfigDict, Field
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT))
 import attrition_model  # noqa: E402
+from api._time_off import router as time_off_router  # noqa: E402
 
 app = FastAPI(
     title="HR Dashboard API",
@@ -28,6 +31,7 @@ app = FastAPI(
     redoc_url=None,
     openapi_url="/api/openapi.json",
 )
+app.include_router(time_off_router)
 
 
 @lru_cache(maxsize=None)

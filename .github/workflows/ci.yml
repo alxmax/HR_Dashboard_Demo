@@ -8,7 +8,16 @@ on:
 jobs:
   pipeline:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -23,5 +32,12 @@ jobs:
         run: python scripts/build_people_analytics.py
       - name: Determinism check
         run: diff -r -x time_off_audit.jsonl /tmp/run1 data
-      - name: API tests
-        run: python -m pytest -q tests
+      - name: API tests (with Postgres)
+        env:
+          TEST_DATABASE_URL: "host=localhost user=postgres password=ci-only dbname=test"
+        run: python -m pytest -q tests -rs
+      - name: Secret scan (database URLs with credentials, Neon passwords)
+        run: |
+          if git grep -nIE 'postgres(ql)?://[^[:space:]"]*:[^[:space:]"]*@|npg_[A-Za-z0-9]{8,}'; then
+            echo "::error::possible secret committed"; exit 1
+          fi
