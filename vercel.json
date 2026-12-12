@@ -5,13 +5,19 @@
   ],
   "functions": {
     "api/index.py": {
-      "includeFiles": "{data/*.json,scripts/attrition_model.py}"
+      "includeFiles": "{data/*.json,scripts/attrition_model.py,api/_time_off.py}"
     }
   },
   "rewrites": [
     {
       "source": "/api/(.*)",
       "destination": "/api/index"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/reset-time-off",
+      "schedule": "0 3 * * *"
     }
   ]
 }
