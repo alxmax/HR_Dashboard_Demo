@@ -1,3 +1,4 @@
+# tested-by: DRAFT-API-INDEX
 """The dashboard ships an inlined snapshot of the data; the API serves data/*.json.
 
 These tests fail when the two drift apart, so the 'Offline snapshot' and the

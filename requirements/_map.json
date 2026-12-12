@@ -1,10 +1,381 @@
 {
-  "engine_version": "2026-08-17.2",
+  "engine_version": "2026-12-04.1",
   "repo": "alxmax/HR_Dashboard_Demo",
   "nodes": [
     {
+      "id": "ARCH-API-001",
+      "layer": "feature",
+      "level": "architecture",
+      "status": "draft",
+      "area": "ARCH",
+      "title": "api",
+      "intent": "PROPOSED grouping, not a capability. The engine had one structural signal — the directory `api` — and a directory is not a capability. Rename this to the thing these 2 behaviour group(s) together let a user do, merge it with a sibling, or delete it and re-point its children.",
+      "contract": [
+        "TODO: one obligation this capability owes. [[DRAFT-API-INDEX]]",
+        "TODO: one obligation this capability owes. [[DRAFT-API-TIME-OFF]]"
+      ],
+      "verify": [],
+      "notes": [],
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  TODO\n  When   TODO\n  Then   TODO",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "SYS-NEEDS-A-NAME-001"
+      ],
+      "satisfied_by": [
+        "DRAFT-API-INDEX",
+        "DRAFT-API-TIME-OFF"
+      ],
+      "members": [],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "unreviewed",
+          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
+        }
+      ]
+    },
+    {
+      "id": "ARCH-DB-001",
+      "layer": "feature",
+      "level": "architecture",
+      "status": "draft",
+      "area": "ARCH",
+      "title": "db",
+      "intent": "PROPOSED grouping, not a capability. The engine had one structural signal — the directory `db` — and a directory is not a capability. Rename this to the thing these 2 behaviour group(s) together let a user do, merge it with a sibling, or delete it and re-point its children.",
+      "contract": [
+        "TODO: one obligation this capability owes. [[DRAFT-DB-001-TIME-OFF-REQUESTS]]",
+        "TODO: one obligation this capability owes. [[DRAFT-DB-MIGRATE]]"
+      ],
+      "verify": [],
+      "notes": [],
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  TODO\n  When   TODO\n  Then   TODO",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "SYS-NEEDS-A-NAME-001"
+      ],
+      "satisfied_by": [
+        "DRAFT-DB-001-TIME-OFF-REQUESTS",
+        "DRAFT-DB-MIGRATE"
+      ],
+      "members": [],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "unreviewed",
+          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
+        }
+      ]
+    },
+    {
+      "id": "DRAFT-API-INDEX",
+      "layer": "feature",
+      "level": "code",
+      "status": "draft",
+      "area": "DRAFT",
+      "title": "index",
+      "intent": "DRAFT extracted from api/index.py. Describes observed behavior, not validated intent.",
+      "contract": [
+        "TODO: the observed behavior (characterization — correctness UNVERIFIED)."
+      ],
+      "verify": [
+        "Observed at `api/index.py:23`: `import attrition_model # noqa: E402` silences a check. Intended, or a bug the check found?",
+        "Observed at `api/index.py:24`: `from api._time_off import router as time_off_router # noq...` silences a check. Intended, or a bug the check found?",
+        "Observed at `api/index.py:82`: `raise HTTPException(status_code=404, detail=f\"employee {e...` is an unnamed number. What does it stand for, and in what unit?"
+      ],
+      "notes": [],
+      "current_impl": [
+        "api/index.py Observed surface (auto, non-binding — an authoring hint, not the contract):",
+        "module: HR Dashboard REST API (FastAPI), deployed as a Vercel Python function.",
+        "`def _load(name)`",
+        "`class ScoreRequest`",
+        "`class Signal`",
+        "`class ScoreResponse`",
+        "`def health()`",
+        "`def employees()`",
+        "`def employee(emp_id)`",
+        "`def teams()`",
+        "`def score(req)`"
+      ],
+      "accept": "- characterization: current behavior captured, correctness UNVERIFIED",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-API-001"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "api/index.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_api.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_dashboard_drift.py:1"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "unreviewed",
+          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
+        }
+      ]
+    },
+    {
+      "id": "DRAFT-API-TIME-OFF",
+      "layer": "feature",
+      "level": "code",
+      "status": "draft",
+      "area": "DRAFT",
+      "title": "_time_off",
+      "intent": "DRAFT extracted from api/_time_off.py. Describes observed behavior, not validated intent.",
+      "contract": [
+        "TODO: the observed behavior (characterization — correctness UNVERIFIED)."
+      ],
+      "verify": [
+        "Observed at `api/_time_off.py:94`: `raise HTTPException(status_code=503, detail=\"database not...` is an unnamed number. What does it stand for, and in what unit?",
+        "Observed at `api/_time_off.py:95`: `conn = psycopg.connect(url, row_factory=dict_row, connect...` is an unnamed number. What does it stand for, and in what unit?",
+        "Observed at `api/_time_off.py:122`: `@router.post(\"/api/time-off\", status_code=201, response_m...` is an unnamed number. What does it stand for, and in what unit?",
+        "Observed at `api/_time_off.py:133`: `raise HTTPException(status_code=429, detail=\"too many req...` is an unnamed number. What does it stand for, and in what unit?",
+        "Observed at `api/_time_off.py:136`: `raise HTTPException(status_code=409, detail=\"demo storage...` is an unnamed number. What does it stand for, and in what unit?",
+        "Observed at `api/_time_off.py:157`: `raise HTTPException(status_code=401, detail=\"unauthorized\")` is an unnamed number. What does it stand for, and in what unit?"
+      ],
+      "notes": [],
+      "current_impl": [
+        "api/_time_off.py Observed surface (auto, non-binding — an authoring hint, not the contract):",
+        "module: POST/GET /api/time-off: leave requests stored in Postgres (Neon).",
+        "`def known_emp_ids()`",
+        "`class TimeOffRequest`",
+        "`class TimeOffRecord`",
+        "`def _connect()`",
+        "`def _client_hash(request)`",
+        "`def _public(row)`",
+        "`def create_time_off(req, request)`",
+        "`def list_time_off()`",
+        "`def reset_time_off(authorization)`"
+      ],
+      "accept": "- characterization: current behavior captured, correctness UNVERIFIED",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-API-001"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "api/_time_off.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_time_off.py:1"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "unreviewed",
+          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
+        }
+      ]
+    },
+    {
+      "id": "DRAFT-DB-001-TIME-OFF-REQUESTS",
+      "layer": "feature",
+      "level": "code",
+      "status": "draft",
+      "area": "DRAFT",
+      "title": "001_time_off_requests",
+      "intent": "DRAFT extracted from db/001_time_off_requests.sql. Describes observed behavior, not validated intent.",
+      "contract": [
+        "TODO: the observed behavior (characterization — correctness UNVERIFIED)."
+      ],
+      "verify": [
+        "TODO: anything that looks like an accident (swallowed error, magic constant, dead branch) — intended, or a bug to fix?"
+      ],
+      "notes": [],
+      "current_impl": [
+        "db/001_time_off_requests.sql In `db/001_time_off_requests.sql`, swallowed errors, unnamed numbers and dead code were not looked for, because no parser reads this language."
+      ],
+      "accept": "- characterization: current behavior captured, correctness UNVERIFIED",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-DB-001"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "db/001_time_off_requests.sql:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_time_off.py:1"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "unreviewed",
+          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
+        }
+      ]
+    },
+    {
+      "id": "DRAFT-DB-MIGRATE",
+      "layer": "feature",
+      "level": "code",
+      "status": "draft",
+      "area": "DRAFT",
+      "title": "migrate",
+      "intent": "DRAFT extracted from db/migrate.py. Describes observed behavior, not validated intent.",
+      "contract": [
+        "TODO: the observed behavior (characterization — correctness UNVERIFIED)."
+      ],
+      "verify": [
+        "TODO: anything that looks like an accident (swallowed error, magic constant, dead branch) — intended, or a bug to fix?"
+      ],
+      "notes": [],
+      "current_impl": [
+        "db/migrate.py Observed surface (auto, non-binding — an authoring hint, not the contract):",
+        "module: Apply db/*.sql in filename order. Every file is idempotent.",
+        "`def apply(conn)`",
+        "`def migrate(url)`"
+      ],
+      "accept": "- characterization: current behavior captured, correctness UNVERIFIED",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-DB-001"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "db/migrate.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_time_off.py:1"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "unreviewed",
+          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
+        }
+      ]
+    },
+    {
       "id": "MCP-SERVER-009",
       "layer": "feature",
+      "level": null,
       "status": "baseline",
       "area": "MCP",
       "title": "MCP server stub - pipeline artifacts exposed to an LLM client",
@@ -34,18 +405,11 @@
       "current_impl": [
         "`scripts/mcp_server.py`"
       ],
-      "acc": [
-        "AC-1: Given `data/ai_attrition.json` exists, when `tool_who_is_at_risk()` runs with a threshold of 0.65, then every returned record scores at least 0.65 and results descend by score.",
-        "AC-2: Given an unknown URI, when `read_resource()` is called, then it raises `KeyError`.",
-        "AC-3: Given an unknown team id, when `tool_team_health()` is called, then it raises `KeyError`.",
-        "AC-4: Given a certification with no expiry date, when `tool_compliance_gaps()` runs, then that certification is absent from the result.",
-        "AC-5: Given `python scripts/mcp_server.py` runs, when it completes, then it exits zero and starts no server."
-      ],
       "accept": "- AC-1: Given `data/ai_attrition.json` exists, when `tool_who_is_at_risk()` runs with a threshold of 0.65, then every returned record scores at least 0.65 and results descend by score.\n- AC-2: Given an unknown URI, when `read_resource()` is called, then it raises `KeyError`.\n- AC-3: Given an unknown team id, when `tool_team_health()` is called, then it raises `KeyError`.\n- AC-4: Given a certification with no expiry date, when `tool_compliance_gaps()` runs, then that certification is absent from the result.\n- AC-5: Given `python scripts/mcp_server.py` runs, when it completes, then it exits zero and starts no server.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [
+      "depends_on": [
         "PIPE-ORCHESTRATOR-008"
       ],
       "used_by": [],
@@ -71,13 +435,25 @@
         },
         {
           "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "advice": "Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 11 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
     },
     {
       "id": "PIPE-ATTRITION-003",
       "layer": "feature",
+      "level": null,
       "status": "baseline",
       "area": "PIPE",
       "title": "Retention-risk scoring - IsolationForest anomaly score per employee",
@@ -106,18 +482,11 @@
       "current_impl": [
         "`scripts/score_attrition_risk.py`"
       ],
-      "acc": [
-        "AC-1: Given the sample cohort, when `build_attrition()` runs in two separate processes, then every employee receives the same `risk_score` in both.",
-        "AC-2: Given an employee scoring exactly 0.66, when the label is assigned, then `risk_label` is `high`.",
-        "AC-3: Given an employee scoring 0.399, when the label is assigned, then `risk_label` is `low`.",
-        "AC-4: Given any output record, when `top_signals` is read, then it holds exactly three entries, each naming a feature from `FEATURE_COLS`.",
-        "AC-5: Given the output payload, when the summary is checked, then the three label counts sum to `n_employees`."
-      ],
       "accept": "- AC-1: Given the sample cohort, when `build_attrition()` runs in two separate processes, then every employee receives the same `risk_score` in both.\n- AC-2: Given an employee scoring exactly 0.66, when the label is assigned, then `risk_label` is `high`.\n- AC-3: Given an employee scoring 0.399, when the label is assigned, then `risk_label` is `low`.\n- AC-4: Given any output record, when `top_signals` is read, then it holds exactly three entries, each naming a feature from `FEATURE_COLS`.\n- AC-5: Given the output payload, when the summary is checked, then the three label counts sum to `n_employees`.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [
+      "depends_on": [
         "PIPE-INGEST-HR-001"
       ],
       "used_by": [
@@ -128,7 +497,15 @@
       "members": [
         {
           "role": "implements",
+          "loc": "scripts/attrition_model.py:12"
+        },
+        {
+          "role": "implements",
           "loc": "scripts/score_attrition_risk.py:10"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_api.py:1"
         }
       ],
       "test_exempt": null,
@@ -140,18 +517,35 @@
           "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
         },
         {
-          "signal": "untested",
-          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
+          "signal": "unverified-intent",
+          "advice": "Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 11 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         },
         {
-          "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
         }
       ]
     },
     {
       "id": "PIPE-CALENDAR-007",
       "layer": "feature",
+      "level": null,
       "status": "baseline",
       "area": "PIPE",
       "title": "Calendar sync - fourteen-day window of HR-relevant events",
@@ -179,18 +573,11 @@
       "current_impl": [
         "`scripts/sync_calendar.py`"
       ],
-      "acc": [
-        "AC-1: Given the mock provider, when `build_calendar()` runs, then `days` holds exactly 14 entries in ascending date order.",
-        "AC-2: Given a leave event spanning 2026-05-18 to 2026-05-22, when the calendar is built, then it appears on all five days.",
-        "AC-3: Given a day holding four events, when its intensity is computed, then the intensity is 3.",
-        "AC-4: Given a day with no events, when it is emitted, then `n_events` is 0, `intensity` is 0 and `primary_category` is null.",
-        "AC-5: Given `GraphCalendarProvider.fetch_window()` is called, when it executes, then it raises `NotImplementedError`."
-      ],
       "accept": "- AC-1: Given the mock provider, when `build_calendar()` runs, then `days` holds exactly 14 entries in ascending date order.\n- AC-2: Given a leave event spanning 2026-05-18 to 2026-05-22, when the calendar is built, then it appears on all five days.\n- AC-3: Given a day holding four events, when its intensity is computed, then the intensity is 3.\n- AC-4: Given a day with no events, when it is emitted, then `n_events` is 0, `intensity` is 0 and `primary_category` is null.\n- AC-5: Given `GraphCalendarProvider.fetch_window()` is called, when it executes, then it raises `NotImplementedError`.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [],
+      "depends_on": [],
       "used_by": [
         "PIPE-ORCHESTRATOR-008"
       ],
@@ -216,13 +603,25 @@
         },
         {
           "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "advice": "Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 10 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
     },
     {
       "id": "PIPE-CLUSTER-004",
       "layer": "feature",
+      "level": null,
       "status": "baseline",
       "area": "PIPE",
       "title": "Team-health clustering - three buckets with a recommended next action",
@@ -248,17 +647,11 @@
       "current_impl": [
         "`scripts/cluster_team_health.py`"
       ],
-      "acc": [
-        "AC-1: Given the sample teams, when `build_recommendations()` runs twice, then every team receives the same bucket in both runs.",
-        "AC-2: Given the output records, when each `cluster` value is checked, then it is one of `thriving`, `steady` or `at_risk`.",
-        "AC-3: Given the output payload, when the distribution is summed, then it equals `n_teams`.",
-        "AC-4: Given any record, when its `recommended_actions` are compared to `CLUSTER_PLAYBOOK`, then they match the entry for that record bucket."
-      ],
       "accept": "- AC-1: Given the sample teams, when `build_recommendations()` runs twice, then every team receives the same bucket in both runs.\n- AC-2: Given the output records, when each `cluster` value is checked, then it is one of `thriving`, `steady` or `at_risk`.\n- AC-3: Given the output payload, when the distribution is summed, then it equals `n_teams`.\n- AC-4: Given any record, when its `recommended_actions` are compared to `CLUSTER_PLAYBOOK`, then they match the entry for that record bucket.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [
+      "depends_on": [
         "PIPE-TEAM-METRICS-002"
       ],
       "used_by": [
@@ -286,13 +679,34 @@
         },
         {
           "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "advice": "Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 8 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        },
+        {
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
         }
       ]
     },
     {
       "id": "PIPE-COMPLIANCE-005",
       "layer": "feature",
+      "level": null,
       "status": "baseline",
       "area": "PIPE",
       "title": "Certification compliance and overtime exposure",
@@ -319,18 +733,11 @@
       "current_impl": [
         "`scripts/check_compliance.py`"
       ],
-      "acc": [
-        "AC-1: Given an employee whose medical check expired one day before `REFERENCE_TODAY`, when `build_compliance()` runs, then that certification is `expired` and `overall_cert_status` is `expired`.",
-        "AC-2: Given an employee whose only dated certification expires in exactly 60 days, when the status is computed, then it is `expiring`.",
-        "AC-3: Given an employee whose only dated certification expires in 61 days, when the status is computed, then it is `valid`.",
-        "AC-4: Given an employee with a blank first-aid expiry, when the status is computed, then it is `not_required` and `overall_cert_status` is unchanged by it.",
-        "AC-5: Given an employee with `hours_worked_ytd` of exactly 1800, when the flag is computed, then `overtime_flag` is true."
-      ],
       "accept": "- AC-1: Given an employee whose medical check expired one day before `REFERENCE_TODAY`, when `build_compliance()` runs, then that certification is `expired` and `overall_cert_status` is `expired`.\n- AC-2: Given an employee whose only dated certification expires in exactly 60 days, when the status is computed, then it is `expiring`.\n- AC-3: Given an employee whose only dated certification expires in 61 days, when the status is computed, then it is `valid`.\n- AC-4: Given an employee with a blank first-aid expiry, when the status is computed, then it is `not_required` and `overall_cert_status` is unchanged by it.\n- AC-5: Given an employee with `hours_worked_ytd` of exactly 1800, when the flag is computed, then `overtime_flag` is true.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [
+      "depends_on": [
         "PIPE-INGEST-HR-001"
       ],
       "used_by": [
@@ -358,13 +765,34 @@
         },
         {
           "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "advice": "Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 9 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        },
+        {
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
         }
       ]
     },
     {
       "id": "PIPE-EMAIL-INTAKE-006",
       "layer": "feature",
+      "level": null,
       "status": "baseline",
       "area": "PIPE",
       "title": "Email intake - inbox messages parsed into time-off rows",
@@ -397,18 +825,11 @@
       "current_impl": [
         "`scripts/ingest_emails.py`"
       ],
-      "acc": [
-        "AC-1: Given a CSV already written by a first run, when `main()` runs again, then it adds no rows.",
-        "AC-2: Given a message from a sender outside `company.ro`, when it is parsed, then its status is `needs_review` and the note names the sender.",
-        "AC-3: Given a body reading `Concediu medical 2026-05-02 -> 2026-05-05`, when it is parsed, then `leave_type` is `Medical`, `date_from` is 2026-05-02 and `date_to` is 2026-05-05.",
-        "AC-4: Given a known sender and no parsable date range, when the message is parsed, then its status is `needs_review`.",
-        "AC-5: Given a message whose `has_pdf` is true, when it is parsed, then `source` is `Gmail API + OCR`."
-      ],
       "accept": "- AC-1: Given a CSV already written by a first run, when `main()` runs again, then it adds no rows.\n- AC-2: Given a message from a sender outside `company.ro`, when it is parsed, then its status is `needs_review` and the note names the sender.\n- AC-3: Given a body reading `Concediu medical 2026-05-02 -> 2026-05-05`, when it is parsed, then `leave_type` is `Medical`, `date_from` is 2026-05-02 and `date_to` is 2026-05-05.\n- AC-4: Given a known sender and no parsable date range, when the message is parsed, then its status is `needs_review`.\n- AC-5: Given a message whose `has_pdf` is true, when it is parsed, then `source` is `Gmail API + OCR`.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [],
+      "depends_on": [],
       "used_by": [
         "PIPE-ORCHESTRATOR-008"
       ],
@@ -434,13 +855,25 @@
         },
         {
           "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "advice": "Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 13 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
     },
     {
       "id": "PIPE-INGEST-HR-001",
       "layer": "bus",
+      "level": null,
       "status": "baseline",
       "area": "PIPE",
       "title": "HR CSV ingest - normalized employee, team and project tables",
@@ -468,18 +901,11 @@
       "current_impl": [
         "`scripts/ingest_hr.py`"
       ],
-      "acc": [
-        "AC-1: Given the shipped `sample_data/employees.csv`, when `load_employees()` runs, then rows ascend by `emp_id` and the index runs 0 to n-1.",
-        "AC-2: Given an employee whose `last_review_date` is 100 days before `REFERENCE_TODAY`, when `load_employees()` runs, then `days_since_review` for that row is 100.",
-        "AC-3: Given a project with status `completed` and attainment 0.84, when `load_projects()` runs, then its `on_track` is false.",
-        "AC-4: Given a project with status `blocked` and attainment 1.2, when `load_projects()` runs, then its `on_track` is false.",
-        "AC-5: Given `load_all()` runs twice, when the two results are compared, then every column is equal."
-      ],
       "accept": "- AC-1: Given the shipped `sample_data/employees.csv`, when `load_employees()` runs, then rows ascend by `emp_id` and the index runs 0 to n-1.\n- AC-2: Given an employee whose `last_review_date` is 100 days before `REFERENCE_TODAY`, when `load_employees()` runs, then `days_since_review` for that row is 100.\n- AC-3: Given a project with status `completed` and attainment 0.84, when `load_projects()` runs, then its `on_track` is false.\n- AC-4: Given a project with status `blocked` and attainment 1.2, when `load_projects()` runs, then its `on_track` is false.\n- AC-5: Given `load_all()` runs twice, when the two results are compared, then every column is equal.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [],
+      "depends_on": [],
       "used_by": [
         "PIPE-ATTRITION-003",
         "PIPE-COMPLIANCE-005",
@@ -508,13 +934,34 @@
         },
         {
           "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "advice": "Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 10 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        },
+        {
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
         }
       ]
     },
     {
       "id": "PIPE-ORCHESTRATOR-008",
       "layer": "feature",
+      "level": null,
       "status": "baseline",
       "area": "PIPE",
       "title": "Pipeline orchestrator - one command, every artifact, byte-identical on re-run",
@@ -543,17 +990,11 @@
         "`scripts/build_people_analytics.py`",
         "`run_people_pipeline.bat` wraps this entry point for Windows."
       ],
-      "acc": [
-        "AC-1: Given a clean checkout, when the orchestrator runs, then it exits zero and `data/` holds all nine JSON artifacts plus `time_off.csv`.",
-        "AC-2: Given `CI_BUILD_DATE` is pinned, when the pipeline runs twice from a clean state, then every generated JSON file is byte-identical between the two runs.",
-        "AC-3: Given a table column holding NaN, when the tables are materialized, then the matching JSON value is null.",
-        "AC-4: Given `CI_BUILD_DATE` is set to 2026-01-01, when the overview is built, then `overview.json` reports that build date."
-      ],
       "accept": "- AC-1: Given a clean checkout, when the orchestrator runs, then it exits zero and `data/` holds all nine JSON artifacts plus `time_off.csv`.\n- AC-2: Given `CI_BUILD_DATE` is pinned, when the pipeline runs twice from a clean state, then every generated JSON file is byte-identical between the two runs.\n- AC-3: Given a table column holding NaN, when the tables are materialized, then the matching JSON value is null.\n- AC-4: Given `CI_BUILD_DATE` is set to 2026-01-01, when the overview is built, then `overview.json` reports that build date.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [
+      "depends_on": [
         "PIPE-INGEST-HR-001",
         "PIPE-TEAM-METRICS-002",
         "PIPE-ATTRITION-003",
@@ -587,13 +1028,34 @@
         },
         {
           "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "advice": "Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 8 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        },
+        {
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
         }
       ]
     },
     {
       "id": "PIPE-TEAM-METRICS-002",
       "layer": "bus",
+      "level": null,
       "status": "baseline",
       "area": "PIPE",
       "title": "Team KPI rollup - per-team and org-wide people metrics",
@@ -618,17 +1080,11 @@
       "current_impl": [
         "`scripts/compute_team_metrics.py`"
       ],
-      "acc": [
-        "AC-1: Given the shipped sample data, when `build_kpis()` runs, then `by_team` holds one row per row in `teams.csv`.",
-        "AC-2: Given a team with four projects of which three are on track, when `build_kpis()` runs, then its `on_track_pct` is 0.75.",
-        "AC-3: Given a team in `teams.csv` with no matching projects, when `build_kpis()` runs, then its `projects_total` is 0 and its `on_track_pct` is 0.",
-        "AC-4: Given `main()` runs twice, when the two `data/kpis.json` files are compared, then they are byte-identical."
-      ],
       "accept": "- AC-1: Given the shipped sample data, when `build_kpis()` runs, then `by_team` holds one row per row in `teams.csv`.\n- AC-2: Given a team with four projects of which three are on track, when `build_kpis()` runs, then its `on_track_pct` is 0.75.\n- AC-3: Given a team in `teams.csv` with no matching projects, when `build_kpis()` runs, then its `projects_total` is 0 and its `on_track_pct` is 0.\n- AC-4: Given `main()` runs twice, when the two `data/kpis.json` files are compared, then they are byte-identical.",
       "input": "",
       "output": "",
       "desc": "",
-      "deps": [
+      "depends_on": [
         "PIPE-INGEST-HR-001"
       ],
       "used_by": [
@@ -657,9 +1113,57 @@
         },
         {
           "signal": "unverified-intent",
-          "advice": "Has open `## WHAT — Verify intent` question(s): run `reqmap.py findings`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+          "advice": "Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 8 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
+    },
+    {
+      "id": "SYS-NEEDS-A-NAME-001",
+      "layer": "need",
+      "level": "system",
+      "status": "draft",
+      "area": "SYS",
+      "title": "NAME THIS NEED",
+      "intent": "The engine cannot read a stakeholder need out of source code, so it left this hole rather than invent one. Replace the title and the clause below with the outcome a user actually wants, then rename the file and the id. Every architecture draft points here until you do. One need is rarely enough: this can become the apex. Write one sub-need per user group or business outcome, each `level: system` with `satisfies:` this id, and move every architecture draft under the one sub-need it serves.",
+      "contract": [
+        "TODO: the outcome a user wants, in their words, not the system's."
+      ],
+      "verify": [],
+      "notes": [],
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  TODO\n  When   TODO\n  Then   TODO",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [],
+      "satisfied_by": [
+        "ARCH-API-001",
+        "ARCH-DB-001"
+      ],
+      "members": [],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "unreviewed",
+          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+        }
+      ],
+      "clarify": []
     }
   ],
   "edges": [
@@ -712,5 +1216,590 @@
       "PIPE-INGEST-HR-001"
     ]
   ],
-  "todos": []
+  "upstream_edges": [
+    [
+      "ARCH-API-001",
+      "SYS-NEEDS-A-NAME-001"
+    ],
+    [
+      "ARCH-DB-001",
+      "SYS-NEEDS-A-NAME-001"
+    ],
+    [
+      "DRAFT-API-INDEX",
+      "ARCH-API-001"
+    ],
+    [
+      "DRAFT-API-TIME-OFF",
+      "ARCH-API-001"
+    ],
+    [
+      "DRAFT-DB-001-TIME-OFF-REQUESTS",
+      "ARCH-DB-001"
+    ],
+    [
+      "DRAFT-DB-MIGRATE",
+      "ARCH-DB-001"
+    ]
+  ],
+  "todos": [],
+  "roadmap": [],
+  "history": [],
+  "commands": [
+    {
+      "name": "init",
+      "group": "author",
+      "summary": "First-use bootstrap: scaffold requirements/ and .reqmapignore if missing, draft requirements from existing code and prose, build the lock and map, and print guided next steps. Idempotent — safe to re-run; never clobbers an existing .reqmapignore. --plan emits the extraction plan as JSON and writes no requirement files, for looking before authoring. --watch REF prints draft suggestions for code files changed since REF, and the commit subjects in between, and writes nothing. --propose TEXT prints one requirement draft for a person to confirm, and writes nothing.",
+      "arg": null,
+      "flags": [
+        {
+          "flag": "--plan",
+          "help": "Emit the extraction plan as JSON instead of writing requirement files."
+        },
+        {
+          "flag": "--out",
+          "help": "With --plan: write the plan JSON here ('-' or omitted = stdout)."
+        },
+        {
+          "flag": "--md-glob",
+          "help": "With --plan: also scan these non-code globs for capabilities (repeatable)."
+        },
+        {
+          "flag": "--wipe",
+          "help": "Hard-reset: delete all non-generated requirements and strip membership tags from source files before re-extracting."
+        },
+        {
+          "flag": "--minimal",
+          "help": "Skip planning, release, MCP and site scaffolding."
+        },
+        {
+          "flag": "--no-site",
+          "help": "Skip the final site step (scaffolding docs/architecture.html)."
+        },
+        {
+          "flag": "--watch",
+          "help": "Print draft suggestions for code files changed since this git ref, and the commit subjects in between. Writes nothing and exits 0."
+        },
+        {
+          "flag": "--propose",
+          "help": "Print one requirement draft from this description. status stays draft. Writes nothing."
+        },
+        {
+          "flag": "--propose-files",
+          "help": "With --propose: comma-separated paths the draft is about."
+        }
+      ]
+    },
+    {
+      "name": "gate",
+      "group": "read",
+      "summary": "The commit/CI verdict. Bare, it verifies that every code tag resolves to a real requirement, that every confirmed requirement has at least one implements: member, and that drift has not been introduced since the last sync, then checks requirement readability and map freshness. Exits non-zero on link-sync errors only. Never writes anything. Three mode flags report on the verdict's own subject instead of running it: --audit for the whole problem report, --risk for what to do next, --show for one requirement's dossier. Every other question is `ask`.",
+      "arg": null,
+      "flags": [
+        {
+          "flag": "--audit",
+          "help": "Print every pass that discovers a problem as one report: the gate, corpus risk, duplicate contracts and tag coverage. The exit code still comes from the gate alone."
+        },
+        {
+          "flag": "--risk",
+          "help": "Print the corpus risk snapshot and the actionable signals, most urgent first."
+        },
+        {
+          "flag": "--show",
+          "help": "Print one requirement's dossier: intent, contract, dependencies both ways, code members with file:line, open questions and risk signals."
+        },
+        {
+          "flag": "--history",
+          "help": "With --show: add the requirement's contract revisions, read from git, newest first, each with the clauses and cases it added and removed."
+        },
+        {
+          "flag": "--all",
+          "help": "With --risk: expand every bucket instead of the top few."
+        },
+        {
+          "flag": "--untagged",
+          "help": "With --risk: report membership-tag coverage per directory."
+        },
+        {
+          "flag": "--badge",
+          "help": "With --risk: print the coherence score as a badge string."
+        },
+        {
+          "flag": "--strict",
+          "help": "Promote drift and test-link integrity warnings to errors. Useful in CI when all requirements are confirmed."
+        },
+        {
+          "flag": "--json",
+          "help": "Emit structured JSON output instead of human-readable text."
+        },
+        {
+          "flag": "--since",
+          "help": "Scope the gate to requirements whose member files changed since this git ref (e.g. 'main', 'HEAD~1')."
+        },
+        {
+          "flag": "--no-lint",
+          "help": "Skip the requirement readability check."
+        },
+        {
+          "flag": "--no-map-check",
+          "help": "Skip the committed-map freshness check."
+        },
+        {
+          "flag": "--full",
+          "help": "Run every gate rule and print every readability warning. Bare, the gate runs only the rules that say a link, the drift baseline or the committed map is broken, and prints readability errors only."
+        }
+      ]
+    },
+    {
+      "name": "ask",
+      "group": "read",
+      "summary": "Ask the corpus a question without running the verdict. Read-only, never writes, and its exit code is the question's, never the gate's: --search ranks requirements by relevance, --dupes ranks overlapping contracts, --design reviews the code against the OOP pillars, --review emits the machine-readable review plan, --bugs lists the known bugs by module. Exactly one mode per call. Since v8.0.0, `gate` refuses these flags and names `ask`.",
+      "arg": null,
+      "flags": [
+        {
+          "flag": "--search",
+          "help": "Rank requirements by lexical relevance to a free-text query."
+        },
+        {
+          "flag": "--dupes",
+          "help": "Rank requirement pairs whose contracts overlap, most similar first."
+        },
+        {
+          "flag": "--design",
+          "help": "Advisory design review of the code: encapsulation, abstraction, inheritance and polymorphism candidates plus file length and line width, grouped by pillar. Read-only, exit 0, never the gate."
+        },
+        {
+          "flag": "--review",
+          "help": "Emit the deterministic review plan as JSON: for one requirement, or with no id for the whole corpus."
+        },
+        {
+          "flag": "--bugs",
+          "help": "List the known bugs by module, highest priority first: `requirements/bugs/*.md` and any file `BUG_SOURCES` names. Takes --module and --prio."
+        },
+        {
+          "flag": "--module",
+          "help": "With --bugs: only modules whose name contains this, ignoring case, diacritics and punctuation."
+        },
+        {
+          "flag": "--prio",
+          "help": "With --bugs: only these priorities, as P1 or P0,P1."
+        },
+        {
+          "flag": "--i18n",
+          "help": "Removed in v8.2.0 (ADR-0047): accepted and ignored, refused from v9.0.0."
+        },
+        {
+          "flag": "--top",
+          "help": "With --search or --dupes: how many results to print."
+        },
+        {
+          "flag": "--threshold",
+          "help": "With --dupes: override the similarity threshold."
+        },
+        {
+          "flag": "--json",
+          "help": "Emit structured JSON output instead of human-readable text."
+        }
+      ]
+    },
+    {
+      "name": "sync",
+      "group": "build",
+      "summary": "The write path. Rescan code members, advance the drift baseline, and regenerate the map, the findings file and the generated integration artifacts in one step. Run after editing requirement files or tagging new code members. --accept-drift is required when a confirmed or implemented contract changed.",
+      "arg": null,
+      "flags": [
+        {
+          "flag": "--retire",
+          "help": "Take these requirements out of service instead of confirming them. Accepts one id or many; a batch retires in an order computed from the graph, under one working-tree check. Prints the blast radius; writes nothing without --apply."
+        },
+        {
+          "flag": "--release",
+          "help": "Cut a release instead of syncing: the next version planned in _planning.json above what is already declared, or the vX.Y.Z named here. Prints the plan - version files to bump, the CHANGELOG entry, the milestone the plan drops - and writes nothing without --apply. With --json it also reports the declared version, whether its tag exists and its notes, which is what a release workflow reads."
+        },
+        {
+          "flag": "--delete",
+          "help": "With --retire: also remove the block, its lock entries and its membership tags. Never a function body."
+        },
+        {
+          "flag": "--apply",
+          "help": "With --retire or --release: actually write the change. Without it, the run is a dry report."
+        },
+        {
+          "flag": "--force",
+          "help": "With --retire: proceed even though dependents still point at this requirement, or the working tree is dirty. Dependents that are already deprecated, and those retired in the same call, never block."
+        },
+        {
+          "flag": "--findings",
+          "help": "Also regenerate the aggregated open-questions file."
+        },
+        {
+          "flag": "--history",
+          "help": "Also put every requirement's contract revisions, read from git, in _map.html, where the viewer shows them under each requirement. Never in _map.json; a plain sync does not walk git for them."
+        },
+        {
+          "flag": "--attach",
+          "help": "HTML page to refresh the site's engine-owned regions in (scaffolds it if absent). Without it, `sync` refreshes docs/architecture.html when that exists."
+        },
+        {
+          "flag": "--accept-drift",
+          "help": "Explicitly advance the baseline when a confirmed or implemented contract changed. Required when those contracts differ from the lock; sync exits non-zero without it. Takes an optional reason, recorded in requirements/_driftlog.json so the waiver and its justification land in the diff."
+        },
+        {
+          "flag": "--strict",
+          "help": "Promote drift and test-link integrity from warn to error."
+        },
+        {
+          "flag": "--json",
+          "help": "With --retire or --release: emit the plan as JSON."
+        },
+        {
+          "flag": "--audit-plan",
+          "help": "Write an audit plan to requirements/_audit.json instead of syncing: a ranked set and a seeded random set of confirmed requirements, and the decision bands. Written once; an existing file is never replaced (ADR-0076)."
+        },
+        {
+          "flag": "--ranked",
+          "help": "With --audit-plan: how many requirements to rank by risk (default 25)."
+        },
+        {
+          "flag": "--random",
+          "help": "With --audit-plan: how many to draw at random from the rest (default 25)."
+        },
+        {
+          "flag": "--seed",
+          "help": "With --audit-plan: the seed of the random draw (default: today as YYYYMMDD)."
+        },
+        {
+          "flag": "--bug",
+          "help": "Add one bug to the module's file under `requirements/bugs/` instead of syncing, creating the file if needed. Needs --module; a title the module already holds needs --force. Run `sync` after it to show the bug on the map."
+        },
+        {
+          "flag": "--module",
+          "help": "With --bug: the module the bug belongs to, which names its file."
+        },
+        {
+          "flag": "--prio",
+          "help": "With --bug: P0 critical, P1 high, P2 medium (the default), P3 low or P4 minor; `*` after it marks an estimate no person has confirmed."
+        },
+        {
+          "flag": "--date",
+          "help": "With --bug: the day it was found, YYYY-MM-DD (default: today)."
+        },
+        {
+          "flag": "--where",
+          "help": "With --bug: where it is, usually `file:line`."
+        },
+        {
+          "flag": "--why",
+          "help": "With --bug: why it matters."
+        },
+        {
+          "flag": "--source",
+          "help": "With --bug: where the report came from."
+        },
+        {
+          "flag": "--fix",
+          "help": "Close one bug instead of syncing: move its row to the register, `requirements/bugs/_fixed.md`, as `FILE:REF` or `FILE REF`. A plain `sync` does the same for every `Fixes-bug: ID` trailer in the commit history."
+        },
+        {
+          "flag": "--commit",
+          "help": "With --fix: the commit that fixed it (default: HEAD)."
+        },
+        {
+          "flag": "--version",
+          "help": "With --fix: the version that fixed it (default: the repository's version file, when it has one)."
+        },
+        {
+          "flag": "--note",
+          "help": "With --fix: close without a fix, and say why."
+        },
+        {
+          "flag": "--new",
+          "help": "With --fix: the argument is a TITLE, not an id. Record a fix that never had a row, under --module's next free number, found on --date (default: the --commit's day, else today). The module's file is not written."
+        },
+        {
+          "flag": "--duplicate-of",
+          "help": "With --fix: close the bug as a duplicate of this `FILE:REF`. It is no fix, and `ask --bugs` names it under the bug it duplicates."
+        }
+      ]
+    },
+    {
+      "name": "clarify",
+      "group": "author",
+      "summary": "Ask what a requirement has not answered yet: vague terms with no threshold, numbers with no unit, clauses with no case, a missing failure path. Read-only, always exit 0, never a gate rule. --decompose is the write half of the same question: it splits a requirement into code-rung children along the bold group labels in its Description (--apply writes), or scaffolds one draft per over-long clause when it has none. Run it before implementing, so the ambiguity is resolved in the requirement instead of guessed in code.",
+      "arg": "AREA-NAME-NNN",
+      "flags": [
+        {
+          "flag": "--decompose",
+          "help": "Split a requirement into code-rung children along the bold group labels its author wrote in the Description; --apply writes them and never edits the parent. With no id, every requirement carrying groups. A requirement with no groups falls back to one draft per over-long clause."
+        },
+        {
+          "flag": "--levels",
+          "help": "Propose a V-model rung for every requirement that declares no `level:`, plus the rungs above: one draft `ARCH-<FAMILY>-001` per id-prefix family, `SYS-NEEDS-A-NAME-001` at the apex, and the `satisfies:` edges between them. --apply writes all of it, each line marked `level_source: auto`."
+        },
+        {
+          "flag": "--json",
+          "help": "Emit the questions as JSON for an agent to answer."
+        },
+        {
+          "flag": "--apply",
+          "help": "With --decompose or --levels: write the proposal instead of printing it."
+        }
+      ]
+    },
+    {
+      "name": "mcp",
+      "group": "read",
+      "summary": "Serve this repository's requirements to an AI assistant over the Model Context Protocol (stdio). Each tool is one reqmap invocation in a fresh process. Read-only unless --allow-writes.",
+      "arg": null,
+      "flags": [
+        {
+          "flag": "--allow-writes",
+          "help": "Also offer the tools that write: sync and release."
+        }
+      ]
+    }
+  ],
+  "design": {
+    "files": 13,
+    "clean_files": 11,
+    "score": 85,
+    "candidates": {
+      "encapsulation": 0,
+      "abstraction": 0,
+      "inheritance": 0,
+      "polymorphism": 0,
+      "standards": 2
+    },
+    "findings": [
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
+        "file": "scripts/ingest_emails.py",
+        "line": 221,
+        "name": "ingest_emails.py",
+        "detail": "1 line(s) wider than 120 columns, first at line 221"
+      },
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
+        "file": "scripts/sync_calendar.py",
+        "line": 131,
+        "name": "sync_calendar.py",
+        "detail": "16 line(s) wider than 120 columns, first at line 131"
+      }
+    ],
+    "advice": {
+      "line-too-long": "lines wider than the limit hide their tail in every diff and side-by-side view: wrap them"
+    }
+  },
+  "health": {
+    "score": 0,
+    "total": 16,
+    "scored": 16,
+    "healthy": 0,
+    "exempt": 0,
+    "deprecated": 0,
+    "confirmed": 0,
+    "implemented": 13,
+    "tested": 5,
+    "drafts": 7,
+    "orphans": 0,
+    "untested": 8,
+    "open_intent": 9,
+    "drift": 0,
+    "gate_errors": 0,
+    "gate_link_sync_clean": true,
+    "unhealthy": [
+      {
+        "id": "ARCH-API-001",
+        "status": "draft",
+        "why": [
+          "not confirmed",
+          "not implemented",
+          "not tested"
+        ]
+      },
+      {
+        "id": "ARCH-DB-001",
+        "status": "draft",
+        "why": [
+          "not confirmed",
+          "not implemented",
+          "not tested"
+        ]
+      },
+      {
+        "id": "DRAFT-API-INDEX",
+        "status": "draft",
+        "why": [
+          "not confirmed"
+        ]
+      },
+      {
+        "id": "DRAFT-API-TIME-OFF",
+        "status": "draft",
+        "why": [
+          "not confirmed"
+        ]
+      },
+      {
+        "id": "DRAFT-DB-001-TIME-OFF-REQUESTS",
+        "status": "draft",
+        "why": [
+          "not confirmed"
+        ]
+      },
+      {
+        "id": "DRAFT-DB-MIGRATE",
+        "status": "draft",
+        "why": [
+          "not confirmed"
+        ]
+      },
+      {
+        "id": "MCP-SERVER-009",
+        "status": "baseline",
+        "why": [
+          "not confirmed",
+          "not tested",
+          "open question"
+        ]
+      },
+      {
+        "id": "PIPE-ATTRITION-003",
+        "status": "baseline",
+        "why": [
+          "not confirmed",
+          "open question"
+        ]
+      },
+      {
+        "id": "PIPE-CALENDAR-007",
+        "status": "baseline",
+        "why": [
+          "not confirmed",
+          "not tested",
+          "open question"
+        ]
+      },
+      {
+        "id": "PIPE-CLUSTER-004",
+        "status": "baseline",
+        "why": [
+          "not confirmed",
+          "not tested",
+          "open question"
+        ]
+      },
+      {
+        "id": "PIPE-COMPLIANCE-005",
+        "status": "baseline",
+        "why": [
+          "not confirmed",
+          "not tested",
+          "open question"
+        ]
+      },
+      {
+        "id": "PIPE-EMAIL-INTAKE-006",
+        "status": "baseline",
+        "why": [
+          "not confirmed",
+          "not tested",
+          "open question"
+        ]
+      },
+      {
+        "id": "PIPE-INGEST-HR-001",
+        "status": "baseline",
+        "why": [
+          "not confirmed",
+          "not tested",
+          "open question"
+        ]
+      },
+      {
+        "id": "PIPE-ORCHESTRATOR-008",
+        "status": "baseline",
+        "why": [
+          "not confirmed",
+          "not tested",
+          "open question"
+        ]
+      },
+      {
+        "id": "PIPE-TEAM-METRICS-002",
+        "status": "baseline",
+        "why": [
+          "not confirmed",
+          "not tested",
+          "open question"
+        ]
+      },
+      {
+        "id": "SYS-NEEDS-A-NAME-001",
+        "status": "draft",
+        "why": [
+          "not confirmed"
+        ]
+      }
+    ],
+    "exempt_ids": [],
+    "gate_error_lines": []
+  },
+  "trace": {
+    "coverage": {
+      "code_files": 17,
+      "tagged_files": 17,
+      "production_files": 14,
+      "drift_files": 14
+    },
+    "suggestions": {
+      "MCP-SERVER-009": {
+        "tier": "C",
+        "tests": []
+      },
+      "PIPE-CALENDAR-007": {
+        "tier": "C",
+        "tests": []
+      },
+      "PIPE-CLUSTER-004": {
+        "tier": "C",
+        "tests": []
+      },
+      "PIPE-COMPLIANCE-005": {
+        "tier": "C",
+        "tests": []
+      },
+      "PIPE-EMAIL-INTAKE-006": {
+        "tier": "C",
+        "tests": []
+      },
+      "PIPE-INGEST-HR-001": {
+        "tier": "C",
+        "tests": []
+      },
+      "PIPE-ORCHESTRATOR-008": {
+        "tier": "C",
+        "tests": []
+      },
+      "PIPE-TEAM-METRICS-002": {
+        "tier": "C",
+        "tests": []
+      }
+    },
+    "hygiene": {
+      "duplicates": [
+        [
+          "DRAFT-API-INDEX",
+          "DRAFT-API-TIME-OFF",
+          "DRAFT-DB-001-TIME-OFF-REQUESTS",
+          "DRAFT-DB-MIGRATE"
+        ]
+      ],
+      "title_only_confirmed": [],
+      "structural": 0
+    },
+    "vacuous": []
+  }
 }

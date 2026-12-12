@@ -1,3 +1,4 @@
+# implements: DRAFT-API-TIME-OFF
 """POST/GET /api/time-off: leave requests stored in Postgres (Neon).
 
 This is a public, unauthenticated write endpoint on a demo, so every guard is

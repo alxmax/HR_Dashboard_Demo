@@ -1,3 +1,4 @@
+# implements: DRAFT-DB-MIGRATE
 """Apply db/*.sql in filename order. Every file is idempotent.
 
 The API calls ``apply()`` once per cold start, so a new database (production or

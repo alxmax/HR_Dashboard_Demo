@@ -36,3 +36,5 @@ errror.png
 docs/local/
 .vercel
 .env*
+# Rebuilt by reqmap sync from _map.json; never committed.
+requirements/_map.html

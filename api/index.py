@@ -1,3 +1,4 @@
+# implements: DRAFT-API-INDEX
 """HR Dashboard REST API (FastAPI), deployed as a Vercel Python function.
 
 Serves the pipeline's artifacts from ``data/``, scores attrition risk with the
