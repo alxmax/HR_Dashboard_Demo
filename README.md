@@ -1,13 +1,8 @@
 # HR Analytics Pipeline
 
-**[Live demo →](https://alxmax.github.io/HR_Dashboard_Demo/)**  
-[Dashboard](https://alxmax.github.io/HR_Dashboard_Demo/dashboard_demo.html) · [Architecture](https://alxmax.github.io/HR_Dashboard_Demo/arhitectura.html) · [Source](https://github.com/alxmax/HR_Dashboard_Demo)
+**[▶ Live demo](https://hr-dashboard-alxmax.vercel.app/dashboard_demo.html)** · [API docs](https://hr-dashboard-alxmax.vercel.app/api/docs) · [Architecture](https://hr-dashboard-alxmax.vercel.app/arhitectura.html) · [Run locally](#run-from-a-clean-checkout) · [![CI](https://github.com/alxmax/HR_Dashboard_Demo/actions/workflows/ci.yml/badge.svg)](https://github.com/alxmax/HR_Dashboard_Demo/actions/workflows/ci.yml)
 
----
-
-**[▶ Live demo](https://alxmax.github.io/HR_Dashboard_Demo/dashboard_demo.html)** · [Architecture](https://alxmax.github.io/HR_Dashboard_Demo/arhitectura.html) · [Run locally](#run-from-a-clean-checkout) · [![CI](https://github.com/alxmax/HR_Dashboard_Demo/actions/workflows/ci.yml/badge.svg)](https://github.com/alxmax/HR_Dashboard_Demo/actions/workflows/ci.yml)
-
-**HR analytics end to end: a Python ML pipeline (attrition risk, team-health clustering, email intake) feeding a bilingual, single-file dashboard.**
+**HR analytics end to end: a Python ML pipeline (attrition risk, team-health clustering, email intake), a FastAPI + Postgres backend, and a bilingual single-file dashboard that uses both.**
 
 ![Dashboard overview](docs/img/dashboard.png)
 
@@ -22,6 +17,8 @@ Double-click `dashboard_demo.html` to open — no server, no build step. All dat
 - **Idempotent email intake.** Rows are keyed by a hash of the message-id, so re-running never duplicates a leave request; the inbox provider is an interface, ready for Gmail or Microsoft Graph.
 - **Built for a non-technical reader.** EN/RO toggle, light/dark theme, a Legend tab with plain-language definitions, and a drill-down behind every number.
 - **AI-agent ready.** An MCP server stub exposes the HR data as resources and tools.
+- **Train offline, serve light.** scikit-learn stays in the pipeline; the API scores with a numpy port of the exported IsolationForest (identical scores, tested). Measured on Vercel: cold start 1.8 s instead of 7.0 s with scikit-learn in the function.
+- **A public write endpoint, guarded.** `POST /api/time-off` validates every field server-side, rate-limits per visitor, caps the table and wipes it daily; previews write to their own database branch.
 
 ## What this is
 
@@ -98,7 +95,14 @@ The dashboard's **Inbox & Automation** tab surfaces the resulting state — rece
 
 ## Stack
 
-Python 3.11 · pandas · scikit-learn · vanilla HTML / CSS / JS (no framework, no build step) · Model Context Protocol (MCP) · GitHub Actions · GitHub Pages
+| Layer | Tech | Hosted on |
+|---|---|---|
+| Data / ML pipeline | Python 3.11 · pandas · scikit-learn (IsolationForest, KMeans) | runs locally and in CI |
+| Backend API | FastAPI · pydantic · numpy-only model serving · psycopg | Vercel serverless (Frankfurt) |
+| Database | Postgres | Neon (separate production and preview branches) |
+| Frontend | vanilla HTML / CSS / JS (no framework, no build step) | Vercel; static mirror on [GitHub Pages](https://alxmax.github.io/HR_Dashboard_Demo/) (offline snapshot, no backend) |
+| CI | GitHub Actions: determinism check, API and database tests against a Postgres service, secret scan | — |
+| AI integration | Model Context Protocol (MCP) server stub | — |
 
 ## Repository layout
 
