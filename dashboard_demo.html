@@ -2051,7 +2051,7 @@ function renderArchitecture() {
 // served over http(s) by the Vercel deployment, it also talks to the FastAPI
 // backend at the same origin (/api/*). Under file:// or on GitHub Pages it makes
 // no API request and the two live forms point to the live site instead.
-const LIVE_URL = "https://hr-dashboard-kappa-three.vercel.app";
+const LIVE_URL = "https://hr-dashboard-alxmax.vercel.app";
 const API_ENABLED = /^https?:$/.test(location.protocol) && !location.hostname.endsWith("github.io");
 const API_TIMEOUT_MS = 3000;
 const SCORE_FIELDS = ["tenure_years", "comp_ratio", "perf_score", "days_since_review", "promotions_count", "training_hours_ytd"];
