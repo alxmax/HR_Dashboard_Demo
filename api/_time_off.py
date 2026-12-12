@@ -25,6 +25,8 @@ from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from psycopg.rows import dict_row
 
+from db.migrate import apply as apply_migrations
+
 ROOT = Path(__file__).resolve().parents[1]
 MAX_SPAN_DAYS = 60
 RATE_LIMIT = 5
@@ -83,11 +85,19 @@ class TimeOffRecord(BaseModel):
     created_at: str
 
 
+_migrated_urls: set[str] = set()
+
+
 def _connect() -> psycopg.Connection:
     url = os.environ.get("DATABASE_URL")
     if not url:
         raise HTTPException(status_code=503, detail="database not configured")
-    return psycopg.connect(url, row_factory=dict_row, connect_timeout=10)
+    conn = psycopg.connect(url, row_factory=dict_row, connect_timeout=10)
+    if url not in _migrated_urls:  # once per cold start; the SQL is idempotent
+        apply_migrations(conn)
+        conn.commit()
+        _migrated_urls.add(url)
+    return conn
 
 
 def _client_hash(request: Request) -> str:

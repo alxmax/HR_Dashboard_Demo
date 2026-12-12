@@ -5,7 +5,7 @@
   ],
   "functions": {
     "api/index.py": {
-      "includeFiles": "{data/*.json,scripts/attrition_model.py,api/_time_off.py}"
+      "includeFiles": "{data/*.json,scripts/attrition_model.py,api/_time_off.py,db/*}"
     }
   },
   "rewrites": [

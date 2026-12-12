@@ -52,9 +52,9 @@ def test_without_database_returns_503(monkeypatch):
 def db(monkeypatch):
     import psycopg
 
-    migrate(TEST_DB)
     with psycopg.connect(TEST_DB) as conn:
-        conn.execute("TRUNCATE time_off_requests RESTART IDENTITY")
+        conn.execute("DROP TABLE IF EXISTS time_off_requests")
+    _time_off._migrated_urls.clear()
     monkeypatch.setenv("DATABASE_URL", TEST_DB)
     monkeypatch.setenv("CRON_SECRET", "test-secret")
     return TEST_DB
@@ -62,6 +62,12 @@ def db(monkeypatch):
 
 def _post(ip: str, body: dict = VALID):
     return client.post("/api/time-off", json=body, headers={"x-forwarded-for": ip})
+
+
+@needs_db
+def test_schema_created_on_first_request(db):
+    assert client.get("/api/time-off").json() == []
+    assert migrate(db) == ["001_time_off_requests.sql"]  # idempotent re-run
 
 
 @needs_db
@@ -88,6 +94,7 @@ def test_rate_limit_per_client(db):
 def test_row_cap(db):
     import psycopg
 
+    client.get("/api/time-off")  # first request creates the table
     with psycopg.connect(db) as conn:
         conn.execute(
             "INSERT INTO time_off_requests (emp_id, leave_type, date_from, date_to, client_hash)"

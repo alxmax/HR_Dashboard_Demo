@@ -1,17 +1,27 @@
-"""Apply db/*.sql in filename order to $DATABASE_URL. Every file is idempotent."""
+"""Apply db/*.sql in filename order. Every file is idempotent.
+
+The API calls ``apply()`` once per cold start, so a new database (production or
+a preview branch) gets its schema on first use without anyone handling its
+credentials locally. ``python db/migrate.py`` does the same against $DATABASE_URL.
+"""
 import os
 import sys
 from pathlib import Path
 
 import psycopg
 
+SQL_FILES = sorted(Path(__file__).parent.glob("*.sql"))
+
+
+def apply(conn: psycopg.Connection) -> list[str]:
+    for f in SQL_FILES:
+        conn.execute(f.read_text(encoding="utf-8"))
+    return [f.name for f in SQL_FILES]
+
 
 def migrate(url: str) -> list[str]:
-    files = sorted(Path(__file__).parent.glob("*.sql"))
     with psycopg.connect(url) as conn:
-        for f in files:
-            conn.execute(f.read_text(encoding="utf-8"))
-    return [f.name for f in files]
+        return apply(conn)
 
 
 if __name__ == "__main__":
