@@ -17,7 +17,7 @@ Double-click `dashboard_demo.html` to open — no server, no build step. All dat
 ## Decisions I made
 
 - **Deterministic pipeline, enforced in CI.** Every model has a fixed `random_state`, every JSON is written with `sort_keys=True`, and CI runs the pipeline twice and fails if the output differs.
-- **Single-file, offline dashboard.** No framework, no bundler, no `fetch()`: data is inlined, so it opens by double-click under `file://` and hosts free on GitHub Pages.
+- **Single-file dashboard that works offline and live.** No framework, no bundler. Data is inlined, so it renders instantly and opens by double-click under `file://`; on the live site it also calls the FastAPI backend (badge in the header shows *Live API* or *Offline snapshot*). A CI test fails if the inlined snapshot drifts from the API data.
 - **Unsupervised ML that fits the data.** With no labelled attrition history, IsolationForest flags outliers on six signals (tenure, pay ratio, performance, time since review, promotions, training hours); KMeans groups teams by health.
 - **Idempotent email intake.** Rows are keyed by a hash of the message-id, so re-running never duplicates a leave request; the inbox provider is an interface, ready for Gmail or Microsoft Graph.
 - **Built for a non-technical reader.** EN/RO toggle, light/dark theme, a Legend tab with plain-language definitions, and a drill-down behind every number.
