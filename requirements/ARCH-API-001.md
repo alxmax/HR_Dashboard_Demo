@@ -1,9 +1,9 @@
 ---
 id: ARCH-API-001
-status: draft
+status: confirmed
 level: architecture
 layer: feature
-owner: auto
+owner: alxmax
 satisfies: [SYS-HR-INSIGHT-001]
 ---
 

@@ -1,4 +1,4 @@
-# implements: API-READ-SCORE-010
+# implements: API-READ-SCORE-010, ARCH-API-001
 """HR Dashboard REST API (FastAPI), deployed as a Vercel Python function.
 
 Serves the pipeline's artifacts from ``data/``, scores attrition risk with the

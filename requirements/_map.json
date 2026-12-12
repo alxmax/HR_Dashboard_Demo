@@ -6,7 +6,7 @@
       "id": "API-READ-SCORE-010",
       "layer": "feature",
       "level": "code",
-      "status": "draft",
+      "status": "confirmed",
       "area": "API",
       "title": "Read endpoints and live attrition scoring",
       "intent": "`GET` endpoints return the pipeline's JSON artifacts unchanged. `POST /api/score` scores one employee against the model the pipeline trained and exported.",
@@ -52,12 +52,7 @@
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
-        {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        }
-      ],
+      "risks": [],
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -74,7 +69,7 @@
       "id": "API-TIME-OFF-011",
       "layer": "feature",
       "level": "code",
-      "status": "draft",
+      "status": "confirmed",
       "area": "API",
       "title": "Leave requests: public write endpoint with validation and abuse limits",
       "intent": "`POST /api/time-off` and `GET /api/time-off` on a public demo with no login, so every guard is part of the contract.",
@@ -116,12 +111,7 @@
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
-        {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        }
-      ],
+      "risks": [],
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -138,7 +128,7 @@
       "id": "ARCH-API-001",
       "layer": "feature",
       "level": "architecture",
-      "status": "draft",
+      "status": "confirmed",
       "area": "ARCH",
       "title": "Backend API: read, score and store leave requests",
       "intent": "One FastAPI application deployed as a single Vercel Python function, backed by one Postgres table. It groups the read and scoring endpoints, the leave-request endpoints and their storage.",
@@ -165,23 +155,31 @@
         "API-TIME-OFF-011",
         "DB-TIME-OFF-STORE-012"
       ],
-      "members": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "api/index.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_api.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_time_off.py:1"
+        }
+      ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
-        {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        }
-      ],
+      "risks": [],
       "clarify": []
     },
     {
       "id": "DB-TIME-OFF-STORE-012",
       "layer": "bus",
       "level": "code",
-      "status": "draft",
+      "status": "confirmed",
       "area": "DB",
       "title": "Leave-request table and its idempotent migration",
       "intent": "One table, created by idempotent SQL that the API applies on its first database request per cold start, so no one handles the database credentials locally.",
@@ -224,12 +222,7 @@
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
-        {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        }
-      ],
+      "risks": [],
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -1006,7 +999,7 @@
       "id": "SYS-HR-INSIGHT-001",
       "layer": "need",
       "level": "system",
-      "status": "draft",
+      "status": "confirmed",
       "area": "SYS",
       "title": "HR sees who needs attention and who is away, in one place",
       "intent": "The stakeholder need the live backend serves: an HR practitioner checks retention risk and leave requests without a spreadsheet, and a technical reader can see and call the same data through a documented API.",
@@ -1033,12 +1026,7 @@
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
-        {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        }
-      ],
+      "risks": [],
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -1479,16 +1467,16 @@
     }
   },
   "health": {
-    "score": 0,
+    "score": 36,
     "total": 14,
     "scored": 14,
-    "healthy": 0,
+    "healthy": 5,
     "exempt": 0,
     "deprecated": 0,
-    "confirmed": 0,
-    "implemented": 12,
-    "tested": 4,
-    "drafts": 5,
+    "confirmed": 5,
+    "implemented": 13,
+    "tested": 5,
+    "drafts": 0,
     "orphans": 0,
     "untested": 8,
     "open_intent": 9,
@@ -1496,36 +1484,6 @@
     "gate_errors": 0,
     "gate_link_sync_clean": true,
     "unhealthy": [
-      {
-        "id": "API-READ-SCORE-010",
-        "status": "draft",
-        "why": [
-          "not confirmed"
-        ]
-      },
-      {
-        "id": "API-TIME-OFF-011",
-        "status": "draft",
-        "why": [
-          "not confirmed"
-        ]
-      },
-      {
-        "id": "ARCH-API-001",
-        "status": "draft",
-        "why": [
-          "not confirmed",
-          "not implemented",
-          "not tested"
-        ]
-      },
-      {
-        "id": "DB-TIME-OFF-STORE-012",
-        "status": "draft",
-        "why": [
-          "not confirmed"
-        ]
-      },
       {
         "id": "MCP-SERVER-009",
         "status": "baseline",
@@ -1605,13 +1563,6 @@
           "not tested",
           "open question"
         ]
-      },
-      {
-        "id": "SYS-HR-INSIGHT-001",
-        "status": "draft",
-        "why": [
-          "not confirmed"
-        ]
       }
     ],
     "exempt_ids": [],
@@ -1622,7 +1573,7 @@
       "code_files": 17,
       "tagged_files": 17,
       "production_files": 14,
-      "drift_files": 14
+      "drift_files": 13
     },
     "suggestions": {
       "MCP-SERVER-009": {

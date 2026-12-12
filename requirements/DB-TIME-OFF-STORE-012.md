@@ -1,9 +1,9 @@
 ---
 id: DB-TIME-OFF-STORE-012
-status: draft
+status: confirmed
 level: code
 layer: bus
-owner: auto
+owner: alxmax
 satisfies: [ARCH-API-001]
 ---
 

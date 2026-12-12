@@ -53,7 +53,12 @@ _Each system/architecture requirement → its code; arrow label = role (`impleme
 ```mermaid
 graph LR
   ARCH_API_001["Backend API: read, score and store leave requests<br><small>ARCH-API-001</small>"]
-  style ARCH_API_001 fill:#eee,stroke:#bbb,color:#888
+  f_api_index_py_1["api/index.py:1"]
+  ARCH_API_001 -->|implements| f_api_index_py_1
+  f_tests_test_api_py_1["tests/test_api.py:1"]
+  ARCH_API_001 -->|tested-by| f_tests_test_api_py_1
+  f_tests_test_time_off_py_1["tests/test_time_off.py:1"]
+  ARCH_API_001 -->|tested-by| f_tests_test_time_off_py_1
   MCP_SERVER_009["MCP server stub - pipeline artifacts exposed to an LLM client<br><small>MCP-SERVER-009</small>"]
   f_scripts_mcp_server_py_18["scripts/mcp_server.py:18"]
   MCP_SERVER_009 -->|implements| f_scripts_mcp_server_py_18
@@ -86,7 +91,7 @@ graph LR
   f_scripts_compute_team_metrics_py_2["scripts/compute_team_metrics.py:2"]
   PIPE_TEAM_METRICS_002 -->|implements| f_scripts_compute_team_metrics_py_2
   SYS_HR_INSIGHT_001["HR sees who needs attention and who is away, in one place<br><small>SYS-HR-INSIGHT-001</small>"]
-  style SYS_HR_INSIGHT_001 fill:#eee,stroke:#bbb,color:#888
+  style SYS_HR_INSIGHT_001 fill:#fee,stroke:#c66
 ```
 
 ## Dependency Map
@@ -111,10 +116,6 @@ _Requirements needing attention: red = unimplemented (confirmed, no code); orang
 
 ```mermaid
 graph LR
-  subgraph sg_API["API"]
-    API_READ_SCORE_010["Read endpoints and live attrition scoring<br><small>API-READ-SCORE-010</small><br>unreviewed"]
-    API_TIME_OFF_011["Leave requests: public write endpoint with validation and abuse limits<br><small>API-TIME-OFF-011</small><br>unreviewed"]
-  end
   subgraph sg_PIPE["PIPE"]
     PIPE_ATTRITION_003["Retention-risk scoring - IsolationForest anomaly score per employee<br><small>PIPE-ATTRITION-003</small><br>unreviewed, unverified-intent"]
     PIPE_CALENDAR_007["Calendar sync - fourteen-day window of HR-relevant events<br><small>PIPE-CALENDAR-007</small><br>unreviewed, untested, unverified-intent"]
@@ -126,15 +127,8 @@ graph LR
     PIPE_TEAM_METRICS_002["Team KPI rollup - per-team and org-wide people metrics<br><small>PIPE-TEAM-METRICS-002</small><br>unreviewed, untested, unverified-intent"]
   end
   subgraph sg_misc["misc"]
-    ARCH_API_001["Backend API: read, score and store leave requests<br><small>ARCH-API-001</small><br>unreviewed"]
-    DB_TIME_OFF_STORE_012["Leave-request table and its idempotent migration<br><small>DB-TIME-OFF-STORE-012</small><br>unreviewed"]
     MCP_SERVER_009["MCP server stub - pipeline artifacts exposed to an LLM client<br><small>MCP-SERVER-009</small><br>unreviewed, untested, unverified-intent"]
-    SYS_HR_INSIGHT_001["HR sees who needs attention and who is away, in one place<br><small>SYS-HR-INSIGHT-001</small><br>unreviewed"]
   end
-  style API_READ_SCORE_010 fill:#fff3cd,stroke:#a66,color:#630
-  style API_TIME_OFF_011 fill:#fff3cd,stroke:#a66,color:#630
-  style ARCH_API_001 fill:#fff3cd,stroke:#a66,color:#630
-  style DB_TIME_OFF_STORE_012 fill:#fff3cd,stroke:#a66,color:#630
   style MCP_SERVER_009 fill:#fff3cd,stroke:#a66,color:#630
   style PIPE_ATTRITION_003 fill:#fff3cd,stroke:#a66,color:#630
   style PIPE_CALENDAR_007 fill:#fff3cd,stroke:#a66,color:#630
@@ -144,17 +138,12 @@ graph LR
   style PIPE_INGEST_HR_001 fill:#fff3cd,stroke:#a66,color:#630
   style PIPE_ORCHESTRATOR_008 fill:#fff3cd,stroke:#a66,color:#630
   style PIPE_TEAM_METRICS_002 fill:#fff3cd,stroke:#a66,color:#630
-  style SYS_HR_INSIGHT_001 fill:#fff3cd,stroke:#a66,color:#630
 ```
 
 ### Risk Table
 
 | ID | status | members | dependents | risks | recommendation |
 | --- | --- | --- | --- | --- | --- |
-| API-READ-SCORE-010 | draft | 3 | 0 | unreviewed | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. |
-| API-TIME-OFF-011 | draft | 2 | 0 | unreviewed | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. |
-| ARCH-API-001 | draft | 0 | 0 | unreviewed | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. |
-| DB-TIME-OFF-STORE-012 | draft | 3 | 1 | unreviewed | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. |
 | MCP-SERVER-009 | baseline | 1 | 0 | unreviewed, untested, unverified-intent | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet. |
 | PIPE-ATTRITION-003 | baseline | 3 | 2 | unreviewed, unverified-intent | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet. |
 | PIPE-CALENDAR-007 | baseline | 1 | 1 | unreviewed, untested, unverified-intent | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet. |
@@ -164,4 +153,3 @@ graph LR
 | PIPE-INGEST-HR-001 | baseline | 1 | 4 | unreviewed, untested, unverified-intent | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet. |
 | PIPE-ORCHESTRATOR-008 | baseline | 1 | 1 | unreviewed, untested, unverified-intent | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet. |
 | PIPE-TEAM-METRICS-002 | baseline | 1 | 2 | unreviewed, untested, unverified-intent | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. Has open `## Verify intent` question(s): run `reqmap.py sync`, resolve each in `requirements/_findings.md`, then fold the answer into the Contract or delete the bullet. |
-| SYS-HR-INSIGHT-001 | draft | 0 | 0 | unreviewed | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. |

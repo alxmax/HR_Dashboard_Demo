@@ -1,9 +1,9 @@
 ---
 id: API-READ-SCORE-010
-status: draft
+status: confirmed
 level: code
 layer: feature
-owner: auto
+owner: alxmax
 satisfies: [ARCH-API-001]
 depends_on: [PIPE-ATTRITION-003]
 ---

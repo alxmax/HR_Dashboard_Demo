@@ -1,9 +1,9 @@
 ---
 id: SYS-HR-INSIGHT-001
-status: draft
+status: confirmed
 level: system
 layer: need
-owner: auto
+owner: alxmax
 ---
 
 # HR sees who needs attention and who is away, in one place

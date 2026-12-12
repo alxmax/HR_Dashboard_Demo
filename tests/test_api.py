@@ -1,4 +1,4 @@
-# tested-by: API-READ-SCORE-010, PIPE-ATTRITION-003
+# tested-by: API-READ-SCORE-010, PIPE-ATTRITION-003, ARCH-API-001
 import json
 import sys
 from pathlib import Path
@@ -81,3 +81,13 @@ def test_read_endpoints():
 def test_docs_served():
     assert client.get("/api/docs").status_code == 200
     assert "/api/score" in client.get("/api/openapi.json").json()["paths"]
+
+
+def test_runtime_dependencies_exclude_training_stack():
+    names = {
+        line.split(";")[0].split("[")[0].split("<")[0].split(">")[0].split("=")[0].strip().lower()
+        for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    }
+    assert {"fastapi", "numpy", "psycopg"} <= names
+    assert not names & {"scikit-learn", "sklearn", "pandas"}

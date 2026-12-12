@@ -1,9 +1,9 @@
 ---
 id: API-TIME-OFF-011
-status: draft
+status: confirmed
 level: code
 layer: feature
-owner: auto
+owner: alxmax
 satisfies: [ARCH-API-001]
 depends_on: [DB-TIME-OFF-STORE-012]
 risk: 3  # a public, unauthenticated write endpoint

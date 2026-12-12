@@ -1,9 +1,6 @@
 {
   "_schema": 2,
   "members": {
-    "API-READ-SCORE-010": {
-      "api/index.py": "994c200f602936a003eb14d928cbeec9f38e52e8860f4cd337e1b6460f468773"
-    },
     "API-TIME-OFF-011": {
       "api/_time_off.py": "8b1ef03451ef68675ed71c49c887bcf50004cb2b99151e6068a82e6d9f95e169"
     },
