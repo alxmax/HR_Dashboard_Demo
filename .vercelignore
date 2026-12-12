@@ -1,0 +1,8 @@
+docs/local/
+.claude/
+**/__pycache__/
+tests/
+requirements/
+sample_data/
+run_people_pipeline.bat
+.env*

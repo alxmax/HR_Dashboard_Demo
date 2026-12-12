@@ -34,3 +34,5 @@ errror.png
 
 # Local-only notes and plans (not published)
 docs/local/
+.vercel
+.env*

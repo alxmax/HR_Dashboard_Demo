@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -r requirements.txt
+      - run: pip install -r scripts/requirements.txt -r requirements.txt pytest httpx
       - name: Build pipeline (run 1)
         run: python scripts/build_people_analytics.py
       - run: cp -r data /tmp/run1
@@ -23,3 +23,5 @@ jobs:
         run: python scripts/build_people_analytics.py
       - name: Determinism check
         run: diff -r -x time_off_audit.jsonl /tmp/run1 data
+      - name: API tests
+        run: python -m pytest -q tests

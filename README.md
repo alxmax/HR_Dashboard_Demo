@@ -147,7 +147,10 @@ E001 lands in the low-risk bucket (tenure long, comp at-market, perf high). E008
 ## Run from a clean checkout
 
 ```bash
-pip install -r requirements.txt
+pip install -r scripts/requirements.txt   # pipeline: pandas + scikit-learn
 python scripts/build_people_analytics.py
 # then double-click dashboard_demo.html
+
+pip install -r requirements.txt pytest httpx   # API: FastAPI + numpy
+python -m pytest tests
 ```

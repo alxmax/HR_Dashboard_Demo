@@ -1,0 +1,17 @@
+{
+  "framework": null,
+  "regions": [
+    "fra1"
+  ],
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "{data/*.json,scripts/attrition_model.py}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    }
+  ]
+}
