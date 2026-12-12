@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pandas as pd
 
-REFERENCE_TODAY = pd.Timestamp("2026-05-13")
+# The snapshot date every stage measures against; the dashboard shows the same day.
+REFERENCE_TODAY = pd.Timestamp("2026-05-14")
 
 
 @dataclass(frozen=True)
@@ -48,7 +49,8 @@ def load_projects(path: Path | None = None) -> pd.DataFrame:
     df = pd.read_csv(path)
     df["start_date"] = pd.to_datetime(df["start_date"])
     df["due_date"] = pd.to_datetime(df["due_date"])
-    df["kpi_attainment"] = df["kpi_actual"] / df["kpi_target"]
+    # A zero target has no attainment: NaN, written as null, never infinity.
+    df["kpi_attainment"] = df["kpi_actual"] / df["kpi_target"].where(df["kpi_target"] != 0)
     df["on_track"] = (df["status"].isin(["in_progress", "completed"])) & (
         df["kpi_attainment"] >= 0.85
     )

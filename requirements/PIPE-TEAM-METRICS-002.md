@@ -1,8 +1,8 @@
 ---
 id: PIPE-TEAM-METRICS-002
-status: baseline
+status: confirmed
 layer: bus
-owner: auto
+owner: alxmax
 depends_on: [PIPE-INGEST-HR-001]
 risk: 1
 ---
@@ -24,10 +24,6 @@ Every line in this section is binding.
 - `top_line` reports headcount, team count, project count, org-wide on-track share, average performance score, average tenure, average comp ratio, total training hours and org KPI attainment.
 - `main()` writes the payload to `data/kpis.json` with `sort_keys=True`, creating `data/` when absent.
 
-## WHAT — Verify intent (open questions for the human)
-- `fillna(0)` turns a team with zero projects into `on_track_pct: 0`, which the dashboard renders as "0% on track" rather than "no projects". Is that the intended reading?
-- Rounding differs per field: three decimals for ratios, two for scores, one for completion. Are those precisions deliberate presentation choices?
-
 ## HOW — Acceptance (= tests)
 - AC-1: Given the shipped sample data, when `build_kpis()` runs, then `by_team` holds one row per row in `teams.csv`.
 - AC-2: Given a team with four projects of which three are on track, when `build_kpis()` runs, then its `on_track_pct` is 0.75.
@@ -39,3 +35,5 @@ Every line in this section is binding.
 
 ## Notes & limitations
 - `build_kpis()` calls `load_all()` itself instead of accepting injected tables, so a test cannot swap in a fixture without patching the import.
+- Decision: a team with no projects reports `on_track_pct: 0`, which the dashboard shows as 0% on track.
+- Decision: the precisions are presentation choices: three decimals for ratios, two for scores, one for completion.

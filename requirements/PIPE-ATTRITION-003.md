@@ -1,8 +1,8 @@
 ---
 id: PIPE-ATTRITION-003
-status: baseline
+status: confirmed
 layer: feature
-owner: auto
+owner: alxmax
 depends_on: [PIPE-INGEST-HR-001]
 risk: 3  # an unsupervised score shown to HR as "retention risk" against a named person
 ---
@@ -30,11 +30,6 @@ Every line in this section is binding.
 - Records are sorted by `emp_id`, and `summary` carries the per-label counts plus the model name, feature list and seed.
 - `main()` writes `data/ai_attrition.json` with `sort_keys=True`.
 
-## WHAT — Verify intent (open questions for the human)
-- The score is rescaled within the current cohort, so one employee always scores 1.0 and every score shifts when a colleague joins or leaves. Is a cohort-relative score intended, or should the label thresholds sit on an absolute scale?
-- `contamination=0.2` tells the model that a fifth of staff are anomalies. Is that an HR-validated prior or an untuned default?
-- `top_signals` ranks by absolute magnitude, so an unusually high value and an unusually low one look identical to the HR reader. Should the direction be spelled out?
-
 ## HOW — Acceptance (= tests)
 - AC-1: Given the sample cohort, when `build_attrition()` runs in two separate processes, then every employee receives the same `risk_score` in both.
 - AC-2: Given an employee scoring exactly 0.66, when the label is assigned, then `risk_label` is `high`.
@@ -49,3 +44,6 @@ Every line in this section is binding.
 
 ## Notes & limitations
 - No labelled outcome data exists, so the model is never evaluated for accuracy, only for stability. The score is a triage prompt, not a prediction.
+- Decision: the score is cohort-relative by design. It ranks how unusual an employee is against the current colleagues, so one employee always scores 1.0 and every score shifts when the cohort changes.
+- Decision: `contamination=0.2` is a demo prior, not an HR-validated attrition rate.
+- Decision: `top_signals` carries the signed z-score, so the direction is explicit: a negative value is below the cohort mean.

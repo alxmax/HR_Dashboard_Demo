@@ -1,8 +1,8 @@
 ---
 id: PIPE-COMPLIANCE-005
-status: baseline
+status: confirmed
 layer: feature
-owner: auto
+owner: alxmax
 depends_on: [PIPE-INGEST-HR-001]
 risk: 3  # drives a labor-law compliance claim; a wrong "compliant" is the costly direction
 ---
@@ -22,13 +22,8 @@ Every line in this section is binding.
 - `overall_cert_status` takes the worst status across the four certifications, where `expired` outranks `expiring` and a `not_required` certification never worsens it.
 - `overtime_flag` is true when `hours_worked_ytd` reaches `OVERTIME_THRESHOLD_HOURS` (1800), the point at which sustained overtime becomes a labor-law and burnout risk.
 - Records are sorted expired first, then expiring, then valid, and by `emp_id` within each group, so the HR reader meets the urgent rows first.
-- `summary` reports the reference date, both thresholds, and counts of expired, expiring, compliant, overtime and missing-first-aid employees.
+- `summary` reports the reference date, both thresholds, and counts of expired, expiring, compliant and overtime employees, and `n_first_aid_not_required`, the employees with no first-aid date.
 - `main()` writes `data/compliance.json` with `sort_keys=True`.
-
-## WHAT — Verify intent (open questions for the human)
-- `n_missing_first_aid` counts employees whose first-aid status is `not_required`, which means the expiry cell was blank. Does a blank cell mean "certification missing" or "role does not need one"? The two readings give different numbers, and the summary label asserts the first.
-- Management training is documented as mandatory for leads and managers only, but the code applies one rule to everyone and infers exemption from a blank date. Should role drive the requirement explicitly?
-- The overtime comparison is inclusive, so exactly 1800 hours flags. Is the boundary deliberate?
 
 ## HOW — Acceptance (= tests)
 - AC-1: Given an employee whose medical check expired one day before `REFERENCE_TODAY`, when `build_compliance()` runs, then that certification is `expired` and `overall_cert_status` is `expired`.
@@ -42,3 +37,6 @@ Every line in this section is binding.
 
 ## Notes & limitations
 - Expiry dates are parsed with `errors="coerce"`, so a malformed date becomes blank and is reported as `not_required` rather than as a data error.
+- Decision: a blank certification date means the role does not require it (`not_required`), not that it is missing.
+- Decision: management training follows the same rule, so a lead or manager is exempt only through a blank date; role does not drive the requirement.
+- Decision: the overtime boundary is inclusive, so exactly 1800 hours flags.

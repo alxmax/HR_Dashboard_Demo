@@ -1,8 +1,8 @@
 ---
 id: PIPE-EMAIL-INTAKE-006
-status: baseline
+status: confirmed
 layer: feature
-owner: auto
+owner: alxmax
 depends_on: []
 risk: 3  # matches a leave request to a named employee; a wrong match writes a wrong record
 ---
@@ -25,16 +25,11 @@ Every line in this section is binding.
 - `_classify_type()` returns `Unknown` when no keyword set matches.
 - `_extract_dates()` reads the first `YYYY-MM-DD` to `YYYY-MM-DD` range it finds, accepting `to`, an arrow, a dash, `until` or `pana la` as the separator.
 - `_match_employee()` matches the local part of the sender address against the employee directory, and rejects any sender outside the `company.ro` domain.
+- When only the loose surname match applies and it finds more than one employee, `_match_employee()` returns no employee, so the row goes to `needs_review` instead of guessing.
 - `parse()` marks a row `needs_review`, with a stated reason, in three cases: unknown sender, unreadable date range, or unclassified leave type.
 - `parse()` marks every other row `parsed`.
 - `source` records `Gmail API + OCR` when the message carries a PDF attachment and `Gmail API` when it does not.
 - Every newly written row is also appended to `data/time_off_audit.jsonl` with an ingest timestamp.
-
-## WHAT — Verify intent (open questions for the human)
-- `_match_employee()` falls back to a loose match on the last dot-segment of the sender, so `a.cojanu@company.ro` matches any directory entry ending in `.cojanu`. With two employees sharing a surname the first iteration order wins silently. Should an ambiguous sender go to `needs_review` instead?
-- The candidate key list includes the sender local part with `.x` appended. What directory shape does that suffix target?
-- The audit log records `datetime.now()`, the only non-deterministic value the pipeline writes. Git-ignoring the file is the current mitigation. Is that sufficient, or should the timestamp come from the message instead?
-- `source` says "Gmail API" regardless of which provider supplied the message. Should it name the actual provider?
 
 ## HOW — Acceptance (= tests)
 - AC-1: Given a CSV already written by a first run, when `main()` runs again, then it adds no rows.
@@ -42,6 +37,7 @@ Every line in this section is binding.
 - AC-3: Given a body reading `Concediu medical 2026-05-02 -> 2026-05-05`, when it is parsed, then `leave_type` is `Medical`, `date_from` is 2026-05-02 and `date_to` is 2026-05-05.
 - AC-4: Given a known sender and no parsable date range, when the message is parsed, then its status is `needs_review`.
 - AC-5: Given a message whose `has_pdf` is true, when it is parsed, then `source` is `Gmail API + OCR`.
+- AC-6: Given two employees sharing a surname, when a sender matches only that surname, then no employee is matched and the row is `needs_review`.
 
 ## WHERE — Current implementation
 - `scripts/ingest_emails.py`
@@ -49,3 +45,5 @@ Every line in this section is binding.
 ## Notes & limitations
 - OCR is named in the `source` string but not performed. `has_pdf` is a flag on the mock message, and no attachment is ever read.
 - The CSV is append-only. A row corrected by hand is not reconciled on the next run, because idempotency keys on the message id alone.
+- Decision: the audit log keeps a wall-clock timestamp. The file is git-ignored and excluded from the determinism check.
+- Limitation: `source` names the Gmail API for every message, since only the mock provider exists.

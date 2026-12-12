@@ -105,6 +105,8 @@ def _build_overview(
                 "outputs": ["data/ai_recommendations.json"],
             },
             {"stage": "check_compliance", "outputs": ["data/compliance.json"]},
+            {"stage": "ingest_emails", "outputs": ["data/time_off.csv"]},
+            {"stage": "sync_calendar", "outputs": ["data/calendar.json"]},
         ],
     }
     _dump(out_dir / "overview.json", payload)

@@ -153,7 +153,13 @@ def read_resource(uri: str) -> str:
     """Resolve an `hr://...` URI to the on-disk artifact."""
     for r in RESOURCES:
         if r["uri"] == uri:
-            return (ROOT / r["path"]).read_text(encoding="utf-8")
+            path = ROOT / r["path"]
+            if not path.exists():
+                raise FileNotFoundError(
+                    f"{uri} is not built yet: {r['path']} is missing. "
+                    "Run `python scripts/build_people_analytics.py` first."
+                )
+            return path.read_text(encoding="utf-8")
     raise KeyError(f"Unknown resource URI: {uri}")
 
 

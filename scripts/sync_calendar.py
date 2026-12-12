@@ -23,10 +23,12 @@ from datetime import datetime, date, timedelta
 from pathlib import Path
 from typing import Iterable, Protocol
 
+from ingest_hr import REFERENCE_TODAY as _INGEST_TODAY
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT_JSON = ROOT / "data" / "calendar.json"
 
-REFERENCE_TODAY = date(2026, 5, 14)
+REFERENCE_TODAY = _INGEST_TODAY.date()
 WINDOW_DAYS = 14
 
 EVENT_CATEGORIES = {

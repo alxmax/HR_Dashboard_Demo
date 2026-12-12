@@ -1,8 +1,8 @@
 ---
 id: PIPE-CLUSTER-004
-status: baseline
+status: confirmed
 layer: feature
-owner: auto
+owner: alxmax
 depends_on: [PIPE-TEAM-METRICS-002]
 risk: 2
 ---
@@ -25,11 +25,6 @@ Every line in this section is binding.
 - Records are sorted by `team_id`, and `summary` reports the bucket distribution, model name, feature list and seed.
 - `main()` writes `data/ai_recommendations.json` with `sort_keys=True`.
 
-## WHAT — Verify intent (open questions for the human)
-- Bucket names come from the mean centroid value across five standardized metrics, giving each metric equal weight. Should performance or KPI attainment weigh more than comp ratio?
-- Naming is relative, so the weakest cluster is always labelled `at_risk` even when every team is healthy. Is that acceptable, or should the bucket be empty when no team is genuinely at risk?
-- KMeans raises when fewer than three teams exist. Is a small organisation out of scope, or should the stage degrade to a single bucket?
-
 ## HOW — Acceptance (= tests)
 - AC-1: Given the sample teams, when `build_recommendations()` runs twice, then every team receives the same bucket in both runs.
 - AC-2: Given the output records, when each `cluster` value is checked, then it is one of `thriving`, `steady` or `at_risk`.
@@ -41,3 +36,6 @@ Every line in this section is binding.
 
 ## Notes & limitations
 - The playbook text is static per bucket, so two teams in the same bucket receive identical advice regardless of which metric put them there.
+- Decision: the five standardized metrics weigh equally when naming the buckets.
+- Decision: `at_risk` names the weakest of the three clusters relative to the others, not an absolute verdict, so it is never empty.
+- Out of scope: KMeans needs at least three teams. The demo has eight; a smaller organisation raises.
