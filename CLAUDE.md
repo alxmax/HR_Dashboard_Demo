@@ -43,6 +43,7 @@ sample_data/*.csv  →  scripts/*.py  →  data/*.json + data/time_off.csv  → 
 - **No frameworks.** Vanilla HTML/CSS/JS. Adding React/Vue/anything with a build step defeats the "double-click works" property.
 - **No ES modules in `dashboard_demo.html`.** Chrome blocks ES-module loading under `file://`. Everything is one classic `<script>` block at the bottom of `<body>`.
 - **No `fetch()` for local files in the dashboard.** Same reason as above.
+- **Same-origin `/api/*` calls are the one exception**, and only through the `api()` helper in the `LIVE API` section of `dashboard_demo.html`: the page renders from the inlined constants first, calls the API only over http(s) on the Vercel deployment (never under `file://` or on GitHub Pages), times out after 3 s, and inserts API data with `textContent`. `tests/test_dashboard_drift.py` fails if the inlined snapshot and `data/*.json` drift apart or if any other fetch target appears.
 - **No external JS dependencies.** Google Fonts are the only external resource, with mono-font fallbacks.
 
 ### Internationalization

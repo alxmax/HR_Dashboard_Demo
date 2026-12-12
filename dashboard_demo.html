@@ -159,6 +159,31 @@ body::after {
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 .build-tag { color: var(--gold); font-weight: 500; }
 
+/* ──────────────── LIVE API ──────────────── */
+.api-badge {
+  font-family: var(--ff-mono); font-size: 11px; font-weight: 500; text-decoration: none;
+  padding: 3px 9px; border: 1px solid var(--line-2); color: var(--ink-3); white-space: nowrap;
+}
+.api-badge.live { color: var(--green); border-color: rgba(48,209,88,0.4); background: rgba(48,209,88,0.08); }
+.api-badge.live:hover { background: rgba(48,209,88,0.16); }
+.live-panel { min-height: auto; margin-bottom: 14px; }
+.live-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 12px; align-items: end; }
+.live-form label { display: flex; flex-direction: column; gap: 4px; font-family: var(--ff-mono); font-size: 11px; color: var(--ink-3); }
+.live-form input, .live-form select {
+  font-family: var(--ff-mono); font-size: 12.5px; color: var(--ink-1);
+  background: var(--bg-2); border: 1px solid var(--line-2); padding: 6px 8px;
+}
+.live-form input:focus, .live-form select:focus { outline: none; border-color: var(--gold); }
+.live-form button[type=submit] { justify-content: center; padding: 7px 12px; }
+.live-form button[disabled] { opacity: .45; cursor: not-allowed; }
+.live-msg { font-family: var(--ff-mono); font-size: 12px; margin-top: 10px; min-height: 1.2em; }
+.live-msg.ok { color: var(--green); }
+.live-msg.err { color: var(--red); }
+.live-offline { font-size: 12.5px; color: var(--ink-3); margin: 0 0 10px; }
+.live-offline a { color: var(--gold-2); }
+.live-result { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.live-result .score { font-family: var(--ff-disp); font-size: 28px; font-weight: 700; }
+
 /* ──────────────── FILTER BAR ──────────────── */
 .filter-bar {
   display: flex; align-items: center; gap: 12px; padding: 8px 16px;
@@ -536,6 +561,7 @@ table.data .role { color: var(--ink-3); font-size: 10.5px; }
   <div class="topbar-right">
     <div class="status-pulse"><span class="live-dot"></span><span data-i18n="status.running">Pipeline running</span></div>
     <div><span data-i18n="status.build">Build</span> <span class="build-tag">2026.05.14</span></div>
+    <a id="apiBadge" class="api-badge" target="_blank" rel="noopener"></a>
     <button id="langToggle" class="hdr-btn" title="Switch language">
       <span id="langCur" class="lang-cur">EN</span><span class="lang-sep">/</span><span id="langOther" class="lang-other">RO</span>
     </button>
@@ -623,6 +649,7 @@ table.data .role { color: var(--ink-3); font-size: 10.5px; }
 
     <!-- ──────────────── TAB 2: PEOPLE ──────────────── -->
     <section class="view" id="view-employees">
+      <div class="panel live-panel" id="liveScore"></div>
       <div class="section-head"><span data-i18n="sec.everyone">Everyone</span> <span class="meta" id="empFullCount">· 50</span></div>
       <div class="table-wrap">
         <table class="data" id="empTableFull">
@@ -660,6 +687,8 @@ table.data .role { color: var(--ink-3); font-size: 10.5px; }
           Polls Gmail/Outlook via API every 5 minutes · parses attachment · matches sender to employee · writes to <span class="output">data/time_off.csv</span> · dashboard reads the CSV on next pipeline run
         </div>
       </div>
+
+      <div class="panel live-panel" id="liveLeave"></div>
 
       <div class="kpi-row" id="inboxKpis" style="grid-template-columns:repeat(4,1fr);"></div>
 
@@ -992,6 +1021,22 @@ const I18N = {
   en: {
     "tab.overview":"Overview","tab.people":"Colleagues","tab.teams":"Teams","tab.inbox":"Inbox & Automation",
     "status.running":"Pipeline running","status.build":"Build",
+    "api.live":"● Live API · docs","api.offline":"Offline snapshot","api.checking":"Connecting to API…",
+    "live.offline":"This form talks to the live backend. Open the live version:",
+    "live.leave.title":"Request time off","live.leave.meta":"· live API → Postgres",
+    "live.leave.emp":"Employee","live.leave.type":"Type","live.leave.from":"From","live.leave.to":"To",
+    "live.leave.note":"Note (optional)","live.leave.submit":"Submit request","live.leave.sent":"Saved as request #{id}.",
+    "live.leave.list":"Requests stored in the database","live.leave.empty":"No requests yet. Submit the first one.",
+    "live.leave.col.when":"Submitted","live.leave.foot":"POST /api/time-off · validated on the server · 5 requests per 10 min per visitor · demo storage resets daily",
+    "lt.Medical":"Medical","lt.Vacation":"Vacation","lt.Training":"Training","lt.Personal":"Personal",
+    "live.score.title":"What-if: attrition risk","live.score.meta":"· live API, same model as the Retention column",
+    "live.score.pick":"Start from employee","live.score.submit":"Score",
+    "live.score.f.tenure_years":"Tenure (years)","live.score.f.comp_ratio":"Pay vs market (ratio)",
+    "live.score.f.perf_score":"Performance (1-5)","live.score.f.days_since_review":"Days since review",
+    "live.score.f.promotions_count":"Promotions","live.score.f.training_hours_ytd":"Training hours YTD",
+    "live.score.signals":"Strongest signals (z-score):",
+    "live.score.foot":"POST /api/score · IsolationForest trained by the pipeline, exported to JSON, scored with numpy · never retrained on your input",
+    "live.err.net":"The API did not answer. Try again.","live.err":"Error {status}: {detail}",
     "filter.dept":"Department","filter.risk":"Retention risk","filter.range":"Time range","filter.all":"All",
     "dept.engineering":"Engineering","dept.product":"Product","dept.operations":"Operations","dept.hr":"HR","dept.finance":"Finance","dept.marketing":"Marketing",
     "risk.high":"High","risk.medium":"Medium","risk.low":"Low",
@@ -1107,6 +1152,22 @@ const I18N = {
   ro: {
     "tab.overview":"Sumar","tab.people":"Colegi","tab.teams":"Echipe","tab.inbox":"Inbox & Automatizare",
     "status.running":"Pipeline activ","status.build":"Build",
+    "api.live":"● API live · docs","api.offline":"Snapshot offline","api.checking":"Conectare la API…",
+    "live.offline":"Formularul folosește backend-ul live. Deschide versiunea live:",
+    "live.leave.title":"Cerere de concediu","live.leave.meta":"· API live → Postgres",
+    "live.leave.emp":"Angajat","live.leave.type":"Tip","live.leave.from":"De la","live.leave.to":"Până la",
+    "live.leave.note":"Notă (opțional)","live.leave.submit":"Trimite cererea","live.leave.sent":"Salvată ca cererea #{id}.",
+    "live.leave.list":"Cereri salvate în baza de date","live.leave.empty":"Nicio cerere încă. Trimite prima.",
+    "live.leave.col.when":"Trimisă","live.leave.foot":"POST /api/time-off · validare pe server · 5 cereri la 10 min per vizitator · datele demo se șterg zilnic",
+    "lt.Medical":"Medical","lt.Vacation":"Concediu de odihnă","lt.Training":"Training","lt.Personal":"Personal",
+    "live.score.title":"Simulare: risc de plecare","live.score.meta":"· API live, același model ca în coloana Retenție",
+    "live.score.pick":"Pornește de la angajatul","live.score.submit":"Calculează",
+    "live.score.f.tenure_years":"Vechime (ani)","live.score.f.comp_ratio":"Salariu față de piață (raport)",
+    "live.score.f.perf_score":"Performanță (1-5)","live.score.f.days_since_review":"Zile de la ultima evaluare",
+    "live.score.f.promotions_count":"Promovări","live.score.f.training_hours_ytd":"Ore de training anul acesta",
+    "live.score.signals":"Semnale principale (scor z):",
+    "live.score.foot":"POST /api/score · IsolationForest antrenat de pipeline, exportat ca JSON, calculat cu numpy · nu se reantrenează pe datele tale",
+    "live.err.net":"API-ul nu a răspuns. Încearcă din nou.","live.err":"Eroare {status}: {detail}",
     "filter.dept":"Departament","filter.risk":"Risc plecare","filter.range":"Interval","filter.all":"Toate",
     "dept.engineering":"Inginerie","dept.product":"Produs","dept.operations":"Operațiuni","dept.hr":"HR","dept.finance":"Financiar","dept.marketing":"Marketing",
     "risk.high":"Ridicat","risk.medium":"Mediu","risk.low":"Scăzut",
@@ -1985,6 +2046,171 @@ function renderArchitecture() {
   `;
 }
 
+// ════════════════════════════ LIVE API ════════════════════════════
+// The dashboard always renders from the inlined constants above. When it is
+// served over http(s) by the Vercel deployment, it also talks to the FastAPI
+// backend at the same origin (/api/*). Under file:// or on GitHub Pages it makes
+// no API request and the two live forms point to the live site instead.
+const LIVE_URL = "https://hr-dashboard-kappa-three.vercel.app";
+const API_ENABLED = /^https?:$/.test(location.protocol) && !location.hostname.endsWith("github.io");
+const API_TIMEOUT_MS = 3000;
+const SCORE_FIELDS = ["tenure_years", "comp_ratio", "perf_score", "days_since_review", "promotions_count", "training_hours_ytd"];
+const LEAVE_TYPES = ["Medical", "Vacation", "Training", "Personal"];
+const live = { status: API_ENABLED ? "checking" : "offline", requests: [], leaveMsg: null, score: null, scoreMsg: null, scoreEmp: "E008", scoreInput: null };
+
+// Builds DOM nodes; every text value goes through textContent, never innerHTML.
+function h(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => {
+    if (v === false || v == null) return;
+    if (k === "class") node.className = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? "" : v);
+  });
+  children.flat().forEach(c => node.append(c instanceof Node ? c : document.createTextNode(String(c))));
+  return node;
+}
+
+async function api(path, options = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), API_TIMEOUT_MS);
+  try {
+    const res = await fetch(path, { ...options, signal: ctrl.signal, headers: { "content-type": "application/json" } });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      const d = body && body.detail;
+      const detail = Array.isArray(d) ? d.map(x => x.msg.replace(/^Value error, /, "")).join("; ") : (d || res.statusText);
+      return { ok: false, msg: t("live.err", { status: res.status, detail }) };
+    }
+    return { ok: true, body };
+  } catch (e) {
+    return { ok: false, msg: t("live.err.net") };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function initLiveApi() {
+  if (!API_ENABLED) return renderLive();
+  const health = await api("/api/health");
+  live.status = health.ok ? "live" : "offline";
+  if (health.ok) {
+    const list = await api("/api/time-off");
+    if (list.ok) live.requests = list.body;
+    await loadScoreEmployee(live.scoreEmp);
+  }
+  renderLive();
+}
+
+async function loadScoreEmployee(empId) {
+  live.scoreEmp = empId;
+  const r = await api(`/api/employees/${encodeURIComponent(empId)}`);
+  if (r.ok) live.scoreInput = Object.fromEntries(SCORE_FIELDS.map(f => [f, r.body[f]]));
+}
+
+function renderApiBadge() {
+  const badge = $("#apiBadge");
+  badge.className = "api-badge" + (live.status === "live" ? " live" : "");
+  badge.textContent = t(live.status === "live" ? "api.live" : live.status === "checking" ? "api.checking" : "api.offline");
+  if (live.status === "live") badge.setAttribute("href", "/api/docs"); else badge.removeAttribute("href");
+}
+
+function offlineNote() {
+  return h("p", { class: "live-offline" }, t("live.offline"), " ", h("a", { href: LIVE_URL, target: "_blank", rel: "noopener" }, LIVE_URL));
+}
+
+function panelHead(title, meta) {
+  return h("div", { class: "panel-head" },
+    h("span", {}, title, " ", h("span", { class: "meta", style: "color:var(--ink-3);font-weight:400" }, meta)),
+    h("span", { class: "ai-badge" }, "API"));
+}
+
+function renderLeavePanel() {
+  const isLive = live.status === "live";
+  const form = h("form", { class: "live-form", onsubmit: submitLeave },
+    h("label", {}, t("live.leave.emp"),
+      h("select", { name: "emp_id", disabled: !isLive }, EMPLOYEES.map(e => h("option", { value: e.id }, `${e.id} · ${e.name}`)))),
+    h("label", {}, t("live.leave.type"),
+      h("select", { name: "leave_type", disabled: !isLive }, LEAVE_TYPES.map(lt => h("option", { value: lt }, t(`lt.${lt}`))))),
+    h("label", {}, t("live.leave.from"), h("input", { type: "date", name: "date_from", required: true, disabled: !isLive })),
+    h("label", {}, t("live.leave.to"), h("input", { type: "date", name: "date_to", required: true, disabled: !isLive })),
+    h("label", {}, t("live.leave.note"), h("input", { type: "text", name: "note", maxlength: "280", disabled: !isLive })),
+    h("button", { type: "submit", class: "hdr-btn", disabled: !isLive }, t("live.leave.submit")));
+  const rows = live.requests.map(r => h("tr", {},
+    h("td", { class: "muted" }, r.created_at.slice(0, 16).replace("T", " ")),
+    h("td", {}, h("span", { class: "strong" }, (EMPLOYEES.find(e => e.id === r.emp_id) || {}).name || r.emp_id), " ", h("span", { class: "muted" }, r.emp_id)),
+    h("td", {}, t(`lt.${r.leave_type}`)),
+    h("td", { class: "muted" }, `${r.date_from} → ${r.date_to}`),
+    h("td", {}, r.note)));
+  const table = h("div", { class: "table-wrap", style: "margin-top:12px" },
+    h("table", { class: "data" },
+      h("thead", {}, h("tr", {}, [t("live.leave.col.when"), t("live.leave.emp"), t("live.leave.type"), `${t("live.leave.from")} → ${t("live.leave.to")}`, t("live.leave.note")].map(c => h("th", {}, c)))),
+      h("tbody", {}, rows.length ? rows : h("tr", {}, h("td", { colspan: "5", class: "muted" }, t("live.leave.empty"))))));
+  $("#liveLeave").replaceChildren(
+    panelHead(t("live.leave.title"), t("live.leave.meta")),
+    isLive ? "" : offlineNote(),
+    form,
+    h("div", { class: `live-msg ${live.leaveMsg ? live.leaveMsg.kind : ""}` }, live.leaveMsg ? live.leaveMsg.text : ""),
+    isLive ? h("div", { class: "section-head", style: "margin-top:12px" }, t("live.leave.list")) : "",
+    isLive ? table : "",
+    h("div", { class: "panel-foot" }, t("live.leave.foot")));
+}
+
+async function submitLeave(ev) {
+  ev.preventDefault();
+  const data = Object.fromEntries(new FormData(ev.target).entries());
+  const r = await api("/api/time-off", { method: "POST", body: JSON.stringify(data) });
+  if (r.ok) {
+    live.requests = [r.body, ...live.requests].slice(0, 50);
+    live.leaveMsg = { kind: "ok", text: t("live.leave.sent", { id: r.body.id }) };
+  } else {
+    live.leaveMsg = { kind: "err", text: r.msg };
+  }
+  renderLeavePanel();
+}
+
+function renderScorePanel() {
+  const isLive = live.status === "live";
+  const input = live.scoreInput || {};
+  const form = h("form", { class: "live-form", onsubmit: submitScore },
+    h("label", {}, t("live.score.pick"),
+      h("select", { name: "emp", disabled: !isLive, onchange: async e => { await loadScoreEmployee(e.target.value); live.score = null; renderScorePanel(); } },
+        EMPLOYEES.map(e => h("option", { value: e.id, selected: e.id === live.scoreEmp }, `${e.id} · ${e.name}`)))),
+    SCORE_FIELDS.map(f => h("label", {}, t(`live.score.f.${f}`),
+      h("input", { type: "number", name: f, step: "any", required: true, disabled: !isLive, value: input[f] ?? "" }))),
+    h("button", { type: "submit", class: "hdr-btn", disabled: !isLive }, t("live.score.submit")));
+  const s = live.score;
+  const result = s ? h("div", { class: "live-result" },
+    h("span", { class: `pill ${s.risk_label === "medium" ? "med" : s.risk_label}` }, t(`risk.${s.risk_label}`)),
+    h("span", { class: "score" }, s.risk_score.toFixed(3)),
+    h("span", { class: "muted", style: "font-size:12px" }, t("live.score.signals"), " ",
+      s.top_signals.map(x => `${t(`live.score.f.${x.feature}`)} ${x.z > 0 ? "+" : ""}${x.z}`).join(" · "))) : "";
+  $("#liveScore").replaceChildren(
+    panelHead(t("live.score.title"), t("live.score.meta")),
+    isLive ? "" : offlineNote(),
+    form,
+    result,
+    h("div", { class: `live-msg ${live.scoreMsg ? "err" : ""}` }, live.scoreMsg || ""),
+    h("div", { class: "panel-foot" }, t("live.score.foot")));
+}
+
+async function submitScore(ev) {
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  const body = Object.fromEntries(SCORE_FIELDS.map(f => [f, Number(fd.get(f))]));
+  live.scoreInput = body;
+  const r = await api("/api/score", { method: "POST", body: JSON.stringify(body) });
+  live.score = r.ok ? r.body : null;
+  live.scoreMsg = r.ok ? null : r.msg;
+  renderScorePanel();
+}
+
+function renderLive() {
+  renderApiBadge();
+  renderLeavePanel();
+  renderScorePanel();
+}
+
 function renderAll() {
   renderKpiRow();
   renderGauge();
@@ -1999,6 +2225,7 @@ function renderAll() {
   renderInbox();
   renderArchitecture();
   renderLegend();
+  renderLive();
 }
 (function(){
   const btn = document.getElementById("langToggle");
@@ -2021,6 +2248,7 @@ function renderAll() {
 // ════════════════════════════ INITIAL RENDER ════════════════════════════
 applyI18n();
 renderAll();
+initLiveApi();
 </script>
 </body>
 </html>
