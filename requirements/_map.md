@@ -1,9 +1,9 @@
 ---
-generated: 2026-12-12
+generated: 2026-12-13
 engine: 2026-12-04.1
-nodes: 14
-edges: 14
-design pass-rate: 85% (11/13 source files without a design candidate)
+nodes: 17
+edges: 18
+design pass-rate: 81% (17/21 source files without a design candidate)
 ---
 
 # Requirement Map
@@ -28,6 +28,11 @@ graph LR
     PIPE_ORCHESTRATOR_008["Pipeline orchestrator - one command, every artifact, byte-identical on re-run<br><small>PIPE-ORCHESTRATOR-008</small>"]
     PIPE_TEAM_METRICS_002["Team KPI rollup - per-team and org-wide people metrics<br><small>PIPE-TEAM-METRICS-002</small>"]
   end
+  subgraph sg_SIM["SIM"]
+    SIM_COMPANY_013["Company simulator - generate a fictional company from a scenario and a seed<br><small>SIM-COMPANY-013</small>"]
+    SIM_DASHBOARD_015["Simulator in the dashboard - one data path, isolated from the live API<br><small>SIM-DASHBOARD-015</small>"]
+    SIM_SCORE_014["Simulator risk score - the attrition model ported to Rust, adverse deviations only<br><small>SIM-SCORE-014</small>"]
+  end
   subgraph sg_misc["misc"]
     ARCH_API_001["Backend API: read, score and store leave requests<br><small>ARCH-API-001</small>"]
     DB_TIME_OFF_STORE_012["Leave-request table and its idempotent migration<br><small>DB-TIME-OFF-STORE-012</small>"]
@@ -41,6 +46,10 @@ graph LR
   PIPE_ORCHESTRATOR_008 --> PIPE_COMPLIANCE_005
   PIPE_ORCHESTRATOR_008 --> PIPE_EMAIL_INTAKE_006
   PIPE_ORCHESTRATOR_008 --> PIPE_CALENDAR_007
+  SIM_COMPANY_013 --> SIM_SCORE_014
+  SIM_COMPANY_013 --> PIPE_CLUSTER_004
+  SIM_DASHBOARD_015 --> SIM_COMPANY_013
+  SIM_SCORE_014 --> PIPE_ATTRITION_003
   style DB_TIME_OFF_STORE_012 stroke-width:3px
   style PIPE_INGEST_HR_001 stroke-width:3px
   style PIPE_TEAM_METRICS_002 stroke-width:3px
@@ -71,6 +80,8 @@ graph LR
   PIPE_ATTRITION_003 -->|implements| f_scripts_score_attrition_risk_py_10
   f_tests_test_api_py_1["tests/test_api.py:1"]
   PIPE_ATTRITION_003 -->|tested-by| f_tests_test_api_py_1
+  f_tests_test_rust_parity_py_7["tests/test_rust_parity.py:7"]
+  PIPE_ATTRITION_003 -->|tested-by| f_tests_test_rust_parity_py_7
   PIPE_CALENDAR_007["Calendar sync - fourteen-day window of HR-relevant events<br><small>PIPE-CALENDAR-007</small>"]
   f_scripts_sync_calendar_py_17["scripts/sync_calendar.py:17"]
   PIPE_CALENDAR_007 -->|implements| f_scripts_sync_calendar_py_17
@@ -106,8 +117,25 @@ graph LR
   PIPE_TEAM_METRICS_002 -->|implements| f_scripts_compute_team_metrics_py_2
   f_tests_test_pipeline_py_1["tests/test_pipeline.py:1"]
   PIPE_TEAM_METRICS_002 -->|tested-by| f_tests_test_pipeline_py_1
+  SIM_COMPANY_013["Company simulator - generate a fictional company from a scenario and a seed<br><small>SIM-COMPANY-013</small>"]
+  f_docs_architecture_overview_html_4["docs/architecture-overview.html:4"]
+  SIM_COMPANY_013 -->|generated-from| f_docs_architecture_overview_html_4
+  SIM_DASHBOARD_015["Simulator in the dashboard - one data path, isolated from the live API<br><small>SIM-DASHBOARD-015</small>"]
+  style SIM_DASHBOARD_015 fill:#eee,stroke:#bbb,color:#888
+  SIM_SCORE_014["Simulator risk score - the attrition model ported to Rust, adverse deviations only<br><small>SIM-SCORE-014</small>"]
+  f_simulator_build_rs_1["simulator/build.rs:1"]
+  SIM_SCORE_014 -->|implements| f_simulator_build_rs_1
+  f_simulator_src_lib_rs_1["simulator/src/lib.rs:1"]
+  SIM_SCORE_014 -->|implements| f_simulator_src_lib_rs_1
+  f_simulator_src_score_rs_1["simulator/src/score.rs:1"]
+  SIM_SCORE_014 -->|implements| f_simulator_src_score_rs_1
+  f_simulator_src_bin_score_rs_1["simulator/src/bin/score.rs:1"]
+  SIM_SCORE_014 -->|implements| f_simulator_src_bin_score_rs_1
+  f_tests_test_rust_parity_py_7["tests/test_rust_parity.py:7"]
+  SIM_SCORE_014 -->|tested-by| f_tests_test_rust_parity_py_7
   SYS_HR_INSIGHT_001["HR sees who needs attention and who is away, in one place<br><small>SYS-HR-INSIGHT-001</small>"]
-  style SYS_HR_INSIGHT_001 fill:#fee,stroke:#c66
+  f_docs_architecture_overview_html_4["docs/architecture-overview.html:4"]
+  SYS_HR_INSIGHT_001 -->|generated-from| f_docs_architecture_overview_html_4
 ```
 
 ## Dependency Map
@@ -118,9 +146,11 @@ _Area-level coupling: one box per area (N caps), arrow A->B = some capability in
 graph LR
   a_API["API<br><small>2 caps</small>"]
   a_PIPE["PIPE<br><small>8 caps</small>"]
+  a_SIM["SIM<br><small>3 caps</small>"]
   a_misc["misc<br><small>4 caps</small>"]
   a_API --> a_PIPE
   a_API --> a_misc
+  a_SIM --> a_PIPE
   a_misc --> a_PIPE
   style a_PIPE stroke-width:3px
   style a_misc stroke-width:3px
@@ -132,5 +162,17 @@ _Requirements needing attention: red = unimplemented (confirmed, no code); orang
 
 ```mermaid
 graph LR
-  ok["No risk signals detected"]
+  subgraph sg_SIM["SIM"]
+    SIM_COMPANY_013["Company simulator - generate a fictional company from a scenario and a seed<br><small>SIM-COMPANY-013</small><br>unreviewed"]
+    SIM_DASHBOARD_015["Simulator in the dashboard - one data path, isolated from the live API<br><small>SIM-DASHBOARD-015</small><br>unreviewed"]
+  end
+  style SIM_COMPANY_013 fill:#fff3cd,stroke:#a66,color:#630
+  style SIM_DASHBOARD_015 fill:#fff3cd,stroke:#a66,color:#630
 ```
+
+### Risk Table
+
+| ID | status | members | dependents | risks | recommendation |
+| --- | --- | --- | --- | --- | --- |
+| SIM-COMPANY-013 | draft | 1 | 1 | unreviewed | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. |
+| SIM-DASHBOARD-015 | draft | 0 | 0 | unreviewed | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. |

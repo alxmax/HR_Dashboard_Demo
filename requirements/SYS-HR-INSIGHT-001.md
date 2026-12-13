@@ -18,6 +18,7 @@ Every bullet below is binding.
 - An HR practitioner can record a leave request and see it listed with the other requests.
 - A technical reader can call the same data and scoring through a documented HTTP API.
 - The dashboard stays readable when the API is unreachable, from the data inlined in the page.
+- A visitor with no HR or technical background can generate a fictional company from a named scenario and watch the dashboard react, without leaving the page or touching real data.
 
 ## Cases
 CASE-1
@@ -28,3 +29,7 @@ CASE-2
   Given  the dashboard opened from disk with no network
   When   the page loads
   Then   every tab renders from the inlined data and the header reads "Offline snapshot"
+CASE-3
+  Given  the dashboard opened from disk with no network
+  When   a visitor picks the `burnout` scenario and presses Generate
+  Then   the header reads "Simulated (seed N)" and Overview shows more high-risk employees than the `healthy` scenario with the same seed

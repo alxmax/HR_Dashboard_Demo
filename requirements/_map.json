@@ -319,6 +319,7 @@
         "Raw anomaly scores are negated, so a higher number means more anomalous.",
         "`fit()` exports the fitted scaler, every tree's nodes and the cohort's raw-score minimum and maximum to `data/attrition_model.json`, written with `sort_keys=True`.",
         "`scripts/attrition_model.py` scores rows from that export with numpy alone, and its raw scores equal `-IsolationForest.score_samples` within 1e-9.",
+        "A Rust port of `scripts/attrition_model.py` (SIM-SCORE-014) scores rows from the same export, and its raw scores equal the numpy scorer's within 1e-9.",
         "Negated scores are then rescaled to the range 0 to 1, against the minimum and maximum of the current cohort, and clipped to that range for a row outside the cohort.",
         "When every employee scores identically, the normalized score is zero for all of them, which avoids a divide-by-zero.",
         "`risk_label` is `high` from 0.66 up, `medium` from 0.40 to below 0.66, and `low` below 0.40.",
@@ -337,7 +338,7 @@
         "`scripts/score_attrition_risk.py`",
         "`scripts/attrition_model.py`"
       ],
-      "accept": "- AC-1: Given the sample cohort, when `build_attrition()` runs in two separate processes, then every employee receives the same `risk_score` in both.\n- AC-2: Given an employee scoring exactly 0.66, when the label is assigned, then `risk_label` is `high`.\n- AC-3: Given an employee scoring 0.399, when the label is assigned, then `risk_label` is `low`.\n- AC-4: Given any output record, when `top_signals` is read, then it holds exactly three entries, each naming a feature from `FEATURE_COLS`.\n- AC-5: Given the output payload, when the summary is checked, then the three label counts sum to `n_employees`.\n- AC-6: Given the exported model and the sample cohort, when the numpy scorer and scikit-learn score the same rows, then their raw scores differ by less than 1e-9.",
+      "accept": "- AC-1: Given the sample cohort, when `build_attrition()` runs in two separate processes, then every employee receives the same `risk_score` in both.\n- AC-2: Given an employee scoring exactly 0.66, when the label is assigned, then `risk_label` is `high`.\n- AC-3: Given an employee scoring 0.399, when the label is assigned, then `risk_label` is `low`.\n- AC-4: Given any output record, when `top_signals` is read, then it holds exactly three entries, each naming a feature from `FEATURE_COLS`.\n- AC-5: Given the output payload, when the summary is checked, then the three label counts sum to `n_employees`.\n- AC-6: Given the exported model and the sample cohort, when the numpy scorer and scikit-learn score the same rows, then their raw scores differ by less than 1e-9.\n- AC-7: Given the exported model, when the Rust scorer and the numpy scorer score the same rows, then their raw scores differ by less than 1e-9 and their labels are equal.",
       "input": "",
       "output": "",
       "desc": "",
@@ -346,7 +347,8 @@
       ],
       "used_by": [
         "API-READ-SCORE-010",
-        "PIPE-ORCHESTRATOR-008"
+        "PIPE-ORCHESTRATOR-008",
+        "SIM-SCORE-014"
       ],
       "satisfies": [],
       "satisfied_by": [],
@@ -362,6 +364,10 @@
         {
           "role": "tested-by",
           "loc": "tests/test_api.py:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_rust_parity.py:7"
         }
       ],
       "test_exempt": null,
@@ -375,7 +381,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 13 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 14 clauses and 7 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         },
         {
@@ -470,7 +476,8 @@
         "Each team inherits its bucket headline and three recommended actions from the fixed `CLUSTER_PLAYBOOK` table.",
         "Each record repeats the five metrics used, so a reader can see why the team landed in its bucket.",
         "Records are sorted by `team_id`, and `summary` reports the bucket distribution, model name, feature list and seed.",
-        "`main()` writes `data/ai_recommendations.json` with `sort_keys=True`."
+        "`main()` writes `data/ai_recommendations.json` with `sort_keys=True`.",
+        "The fitted scaler (mean and scale) and the three named centroids are exported to `data/cluster_model.json` with `sort_keys=True`, so a team can be assigned to the nearest centroid without refitting (SIM-COMPANY-013)."
       ],
       "verify": [],
       "notes": [
@@ -482,7 +489,7 @@
       "current_impl": [
         "`scripts/cluster_team_health.py`"
       ],
-      "accept": "- AC-1: Given the sample teams, when `build_recommendations()` runs twice, then every team receives the same bucket in both runs.\n- AC-2: Given the output records, when each `cluster` value is checked, then it is one of `thriving`, `steady` or `at_risk`.\n- AC-3: Given the output payload, when the distribution is summed, then it equals `n_teams`.\n- AC-4: Given any record, when its `recommended_actions` are compared to `CLUSTER_PLAYBOOK`, then they match the entry for that record bucket.",
+      "accept": "- AC-1: Given the sample teams, when `build_recommendations()` runs twice, then every team receives the same bucket in both runs.\n- AC-2: Given the output records, when each `cluster` value is checked, then it is one of `thriving`, `steady` or `at_risk`.\n- AC-3: Given the output payload, when the distribution is summed, then it equals `n_teams`.\n- AC-4: Given any record, when its `recommended_actions` are compared to `CLUSTER_PLAYBOOK`, then they match the entry for that record bucket.\n- AC-5: Given the exported cluster model and the sample teams, when each team is assigned to its nearest exported centroid, then it receives the same bucket as `build_recommendations()`.",
       "input": "",
       "output": "",
       "desc": "",
@@ -490,7 +497,8 @@
         "PIPE-TEAM-METRICS-002"
       ],
       "used_by": [
-        "PIPE-ORCHESTRATOR-008"
+        "PIPE-ORCHESTRATOR-008",
+        "SIM-COMPANY-013"
       ],
       "satisfies": [],
       "satisfied_by": [],
@@ -515,7 +523,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 8 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 9 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         },
         {
@@ -901,33 +909,202 @@
       ]
     },
     {
-      "id": "SYS-HR-INSIGHT-001",
-      "layer": "need",
-      "level": "system",
-      "status": "confirmed",
-      "area": "SYS",
-      "title": "HR sees who needs attention and who is away, in one place",
-      "intent": "The stakeholder need the live backend serves: an HR practitioner checks retention risk and leave requests without a spreadsheet, and a technical reader can see and call the same data through a documented API.",
+      "id": "SIM-COMPANY-013",
+      "layer": "feature",
+      "level": null,
+      "status": "draft",
+      "area": "SIM",
+      "title": "Company simulator - generate a fictional company from a scenario and a seed",
+      "intent": "A Rust crate, compiled to WebAssembly, generates a whole fictional company from a scenario, a seed and a headcount, with the same shape as the pipeline's data. Nothing is retrained and nothing leaves the browser.",
       "contract": [
-        "An HR practitioner sees each employee's retention-risk label and the signals behind it.",
-        "An HR practitioner can record a leave request and see it listed with the other requests.",
-        "A technical reader can call the same data and scoring through a documented HTTP API.",
-        "The dashboard stays readable when the API is unreachable, from the data inlined in the page."
+        "The visitor picks a scenario, a seed (an integer from 0 to 2^32-1) and a headcount (an integer from 10 to 500).",
+        "Four scenarios exist: `reference`, `healthy`, `burnout` and `high_turnover`. Each one is a fixed shift, written in the crate, of the six model features away from the reference company (the 50 employees in `sample_data/employees.csv`).",
+        "`reference` draws each feature from the reference company's mean and standard deviation; the other three shift those draws in the direction their name states.",
+        "`generate(scenario, seed, headcount)` returns employees with every column of `sample_data/employees.csv`, teams with every column of `sample_data/teams.csv` and projects with every column of `sample_data/projects.csv`.",
+        "Every simulated employee id has the form `S0001` onwards and every simulated team id the form `ST01` onwards, so no simulated id can equal a real one.",
+        "Names come from a fixed synthetic list in the crate; no name belongs to a real employee.",
+        "The same `(scenario, seed, headcount)` produces byte-identical output, serialized as JSON with sorted keys, in two runs, in the native and the wasm32 builds, and in Chrome and Firefox. The random number generator is a named, pinned algorithm implemented in the crate.",
+        "Simulated employees are scored by SIM-SCORE-014.",
+        "Each simulated team is assigned the bucket of the nearest centroid exported by the pipeline (PIPE-CLUSTER-004), after standardizing with the exported scaler; KMeans is never refit."
       ],
       "verify": [],
-      "notes": [],
-      "current_impl": [],
-      "accept": "CASE-1\n  Given  the live dashboard and a reachable API\n  When   an HR practitioner submits a valid leave request\n  Then   the request appears in the list of stored requests without reloading the page\nCASE-2\n  Given  the dashboard opened from disk with no network\n  When   the page loads\n  Then   every tab renders from the inlined data and the header reads \"Offline snapshot\"",
+      "notes": [
+        "Content confirmed by the owner on 2026-12-13; the status moves to `confirmed` when the generator code carries its `implements:` tag.",
+        "The `burnout` scenario expresses itself through review gaps, training and performance, because `hours_worked_ytd` is not a model feature.",
+        "Out of scope here, to be specified separately: adding single employees, simulated incoming emails and simulated reports."
+      ],
+      "current_impl": [
+        "Not implemented yet."
+      ],
+      "accept": "- AC-1: Given each scenario over seeds 1 to 5 at headcount 50, when the adverse-only labels are counted, then `healthy` has at most 4 `high`, `burnout` and `high_turnover` each have more than 4 `high` in every seed, and the gap between the `healthy` and `burnout` mean risk exceeds twice the larger within-scenario standard deviation.\n- AC-2: Given the same `(scenario, seed, headcount)`, when `generate` runs twice, natively and in wasm32, then the sorted-key JSON is byte-identical.\n- AC-3: Given headcount 9 or 501, when `generate` is called, then it returns an error.\n- AC-4: Given a generated company, when every id is read, then each employee id matches `^S\\d{4}$` and each team id matches `^ST\\d{2}$`.\n- AC-5: Given a generated company, when its columns are compared with the CSV headers in `sample_data/`, then every column is present.",
       "input": "",
       "output": "",
       "desc": "",
-      "depends_on": [],
-      "used_by": [],
-      "satisfies": [],
-      "satisfied_by": [
-        "ARCH-API-001"
+      "depends_on": [
+        "SIM-SCORE-014",
+        "PIPE-CLUSTER-004"
       ],
+      "used_by": [
+        "SIM-DASHBOARD-015"
+      ],
+      "satisfies": [
+        "SYS-HR-INSIGHT-001"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "generated-from",
+          "loc": "docs/architecture-overview.html:4"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "unreviewed",
+          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 9 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
+      "id": "SIM-DASHBOARD-015",
+      "layer": "feature",
+      "level": null,
+      "status": "draft",
+      "area": "SIM",
+      "title": "Simulator in the dashboard - one data path, isolated from the live API",
+      "intent": "The dashboard renders a simulated company through the same function it uses for the pipeline snapshot, says clearly when the data is simulated, and keeps the live API out of simulated mode. Opening the page from disk still works.",
+      "contract": [
+        "All rendering reads its data through one function, `setSnapshot(data)`, which derives every aggregate (`TOPLINE`, label counts, bench counts, team buckets) from the rows and then re-renders. The default load calls it with the inlined pipeline snapshot.",
+        "After \"Generate\", the Overview, Employees and Teams tabs show the simulated company; Calendar and Inbox keep the base company and say so.",
+        "The header reads \"Simulated (seed N)\" while a simulated company is shown, and a \"Back to base company\" control restores the inlined snapshot.",
+        "While a simulated company is shown, the what-if scorer and the leave-request form are disabled, and no request to `/api/*` carries a simulated id.",
+        "In simulated mode the risk column is labelled \"deviation vs. the reference company\", and the page shows how many rows were clipped to 0 or 1.",
+        "The WebAssembly module is inlined as base64 in the one classic `<script>` block and instantiated from bytes, with no ES module and no fetch.",
+        "When WebAssembly cannot be instantiated, the base company renders as before and the Generate control is disabled with a visible message.",
+        "The inlined base64 equals the committed build output byte for byte, and `dashboard_demo.html` stays at or under 700 KB."
+      ],
+      "verify": [],
+      "notes": [
+        "Content confirmed by the owner on 2026-12-13; the status moves to `confirmed` when the dashboard code carries its `implements:` tag.",
+        "Measured: the wasm32 module with the model embedded is 271 KB, about 361 KB as base64, so the 700 KB ceiling leaves room for the generator."
+      ],
+      "current_impl": [
+        "Not implemented yet."
+      ],
+      "accept": "- AC-1: Given the dashboard served over http with a generated company shown, when the visitor uses every control, then no `/api/*` request carries a simulated id and no POST is sent.\n- AC-2: Given `WebAssembly` undefined, when the page loads from disk, then every tab renders from the inlined data, the Generate control is disabled, and the console shows no error.\n- AC-3: Given a generated company, when each KPI on Overview is read, then it equals the value recomputed from the simulated employees, and the headcount equals the number of rows.\n- AC-4: Given the committed crate, when CI rebuilds the wasm, then its base64 equals the inlined blob, and a changed `data/attrition_model.json` fails the embedded-hash check.\n- AC-5: Given the page with no visitor interaction, when `tests/test_dashboard_drift.py` runs, then it passes unchanged.",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [
+        "SIM-COMPANY-013"
+      ],
+      "used_by": [],
+      "satisfies": [
+        "SYS-HR-INSIGHT-001"
+      ],
+      "satisfied_by": [],
       "members": [],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "unreviewed",
+          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+        }
+      ],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 8 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
+      "id": "SIM-SCORE-014",
+      "layer": "feature",
+      "level": null,
+      "status": "confirmed",
+      "area": "SIM",
+      "title": "Simulator risk score - the attrition model ported to Rust, adverse deviations only",
+      "intent": "The company simulator scores its fictional employees in the browser with a Rust port of the numpy scorer, compiled to WebAssembly. It reads the model the pipeline exported and never retrains it.",
+      "contract": [
+        "`simulator/build.rs` turns `data/attrition_model.json` into Rust constants at build time and embeds the file's sha256 as `MODEL_SHA256`; the model is never refit.",
+        "The Rust raw score equals `scripts/attrition_model.py` within 1e-9, in the native and the wasm32 builds, because both cast inputs to float32 and compare them with float64 thresholds, as scikit-learn does.",
+        "For a simulated employee only adverse deviations count: before scoring, a standardized feature in the favourable direction is set to 0, the reference mean.",
+        "The adverse directions are: tenure lower, comp ratio lower, performance lower, days since review higher, promotions lower and training hours lower.",
+        "The score is normalized against the reference company's `raw_min` and `raw_max`, clipped to 0 to 1, and labelled with the thresholds of PIPE-ATTRITION-003.",
+        "The base company keeps the two-sided, cohort-relative score of PIPE-ATTRITION-003; the adverse-only score applies to simulated companies only.",
+        "`simulator/rust-toolchain.toml` pins the Rust version and the `wasm32-unknown-unknown` target.",
+        "The WebAssembly module exports `raw_score_x` (raw features) and `raw_score_z` (standardized features), each taking six numbers, so the page needs no glue code."
+      ],
+      "verify": [],
+      "notes": [
+        "Decision: adverse-only scoring (option A), so a company better than the reference everywhere reads as low risk instead of anomalous. Measured on the exported model: a row 2 SD better on every feature scores 0.988 two-sided and 0.210 adverse-only; a row 2 SD worse scores 0.744 under both.",
+        "Decision: the base company keeps the two-sided score so its snapshot, the API and the drift test stay unchanged. Measured on the reference company, adverse-only would give 1 `high`, 7 `medium` and 42 `low`, against 4, 14 and 32 two-sided.",
+        "The threshold rows of AC-1 found that the numpy scorer compared in float32 under NumPy 2 while scikit-learn compares in float64; `scripts/attrition_model.py` now casts back to float64, and `tests/test_api.py` checks it against scikit-learn on threshold rows.",
+        "`hours_worked_ytd` is not a model feature, so overtime alone does not raise risk."
+      ],
+      "current_impl": [
+        "`simulator/build.rs`",
+        "`simulator/src/score.rs`",
+        "`simulator/src/lib.rs`",
+        "`simulator/src/bin/score.rs`"
+      ],
+      "accept": "- AC-1: Given the 50 reference rows, 1000 seeded rows from -5 to 5 standard deviations, and rows on and one float32 step either side of tree thresholds, when the native Rust scorer and `scripts/attrition_model.py` score them, then raw scores differ by less than 1e-9.\n- AC-2: Given the same corpus, when the wasm32 build scores it under Node.js, then raw scores differ from numpy by less than 1e-9.\n- AC-3: Given the same corpus, when both raw scores are normalized and labelled, then every label is equal.\n- AC-4: Given a row 2 SD better than the reference on every feature, when it is scored adverse-only, then its label is `low`; given a row 2 SD worse, then its label is `high`.\n- AC-5: Given scores 0.66, 0.659, 0.40 and 0.399, when they are labelled, then the labels are `high`, `medium`, `medium` and `low`.",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [
+        "PIPE-ATTRITION-003"
+      ],
+      "used_by": [
+        "SIM-COMPANY-013"
+      ],
+      "satisfies": [
+        "SYS-HR-INSIGHT-001"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "simulator/build.rs:1"
+        },
+        {
+          "role": "implements",
+          "loc": "simulator/src/lib.rs:1"
+        },
+        {
+          "role": "implements",
+          "loc": "simulator/src/score.rs:1"
+        },
+        {
+          "role": "implements",
+          "loc": "simulator/src/bin/score.rs:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_rust_parity.py:7"
+        }
+      ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
@@ -939,7 +1116,69 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 4 clauses and 2 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 8 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        },
+        {
+          "rule": "no-failure-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
+          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
+        }
+      ]
+    },
+    {
+      "id": "SYS-HR-INSIGHT-001",
+      "layer": "need",
+      "level": "system",
+      "status": "confirmed",
+      "area": "SYS",
+      "title": "HR sees who needs attention and who is away, in one place",
+      "intent": "The stakeholder need the live backend serves: an HR practitioner checks retention risk and leave requests without a spreadsheet, and a technical reader can see and call the same data through a documented API.",
+      "contract": [
+        "An HR practitioner sees each employee's retention-risk label and the signals behind it.",
+        "An HR practitioner can record a leave request and see it listed with the other requests.",
+        "A technical reader can call the same data and scoring through a documented HTTP API.",
+        "The dashboard stays readable when the API is unreachable, from the data inlined in the page.",
+        "A visitor with no HR or technical background can generate a fictional company from a named scenario and watch the dashboard react, without leaving the page or touching real data."
+      ],
+      "verify": [],
+      "notes": [],
+      "current_impl": [],
+      "accept": "CASE-1\n  Given  the live dashboard and a reachable API\n  When   an HR practitioner submits a valid leave request\n  Then   the request appears in the list of stored requests without reloading the page\nCASE-2\n  Given  the dashboard opened from disk with no network\n  When   the page loads\n  Then   every tab renders from the inlined data and the header reads \"Offline snapshot\"\nCASE-3\n  Given  the dashboard opened from disk with no network\n  When   a visitor picks the `burnout` scenario and presses Generate\n  Then   the header reads \"Simulated (seed N)\" and Overview shows more high-risk employees than the `healthy` scenario with the same seed",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [],
+      "satisfied_by": [
+        "ARCH-API-001",
+        "SIM-COMPANY-013",
+        "SIM-DASHBOARD-015",
+        "SIM-SCORE-014"
+      ],
+      "members": [
+        {
+          "role": "generated-from",
+          "loc": "docs/architecture-overview.html:4"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [],
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 5 clauses and 3 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -1001,6 +1240,22 @@
     [
       "PIPE-TEAM-METRICS-002",
       "PIPE-INGEST-HR-001"
+    ],
+    [
+      "SIM-COMPANY-013",
+      "SIM-SCORE-014"
+    ],
+    [
+      "SIM-COMPANY-013",
+      "PIPE-CLUSTER-004"
+    ],
+    [
+      "SIM-DASHBOARD-015",
+      "SIM-COMPANY-013"
+    ],
+    [
+      "SIM-SCORE-014",
+      "PIPE-ATTRITION-003"
     ]
   ],
   "upstream_edges": [
@@ -1019,6 +1274,18 @@
     [
       "DB-TIME-OFF-STORE-012",
       "ARCH-API-001"
+    ],
+    [
+      "SIM-COMPANY-013",
+      "SYS-HR-INSIGHT-001"
+    ],
+    [
+      "SIM-DASHBOARD-015",
+      "SYS-HR-INSIGHT-001"
+    ],
+    [
+      "SIM-SCORE-014",
+      "SYS-HR-INSIGHT-001"
     ]
   ],
   "todos": [],
@@ -1339,15 +1606,15 @@
     }
   ],
   "design": {
-    "files": 13,
-    "clean_files": 11,
-    "score": 85,
+    "files": 21,
+    "clean_files": 17,
+    "score": 81,
     "candidates": {
       "encapsulation": 0,
       "abstraction": 0,
       "inheritance": 0,
       "polymorphism": 0,
-      "standards": 2
+      "standards": 4
     },
     "findings": [
       {
@@ -1365,6 +1632,22 @@
         "line": 133,
         "name": "sync_calendar.py",
         "detail": "16 line(s) wider than 120 columns, first at line 133"
+      },
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
+        "file": "simulator/target/release/build/hr_sim/065420632e3e42ab/out/model.rs",
+        "line": 6,
+        "name": "model.rs",
+        "detail": "7 line(s) wider than 120 columns, first at line 6"
+      },
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
+        "file": "simulator/target/wasm32-unknown-unknown/release/build/hr_sim/92480ae9737dc543/out/model.rs",
+        "line": 6,
+        "name": "model.rs",
+        "detail": "7 line(s) wider than 120 columns, first at line 6"
       }
     ],
     "advice": {
@@ -1372,32 +1655,53 @@
     }
   },
   "health": {
-    "score": 100,
-    "total": 14,
-    "scored": 14,
-    "healthy": 14,
+    "score": 88,
+    "total": 17,
+    "scored": 17,
+    "healthy": 15,
     "exempt": 0,
     "deprecated": 0,
-    "confirmed": 14,
-    "implemented": 13,
-    "tested": 13,
-    "drafts": 0,
+    "confirmed": 15,
+    "implemented": 14,
+    "tested": 14,
+    "drafts": 2,
     "orphans": 0,
     "untested": 0,
     "open_intent": 0,
     "drift": 0,
     "gate_errors": 0,
     "gate_link_sync_clean": true,
-    "unhealthy": [],
+    "reviewed_score": 100,
+    "reviewed_total": 15,
+    "unhealthy": [
+      {
+        "id": "SIM-COMPANY-013",
+        "status": "draft",
+        "why": [
+          "not confirmed",
+          "not implemented",
+          "not tested"
+        ]
+      },
+      {
+        "id": "SIM-DASHBOARD-015",
+        "status": "draft",
+        "why": [
+          "not confirmed",
+          "not implemented",
+          "not tested"
+        ]
+      }
+    ],
     "exempt_ids": [],
     "gate_error_lines": []
   },
   "trace": {
     "coverage": {
-      "code_files": 18,
-      "tagged_files": 18,
-      "production_files": 14,
-      "drift_files": 13
+      "code_files": 25,
+      "tagged_files": 23,
+      "production_files": 20,
+      "drift_files": 17
     },
     "suggestions": {},
     "hygiene": {
