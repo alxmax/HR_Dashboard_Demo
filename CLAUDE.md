@@ -128,6 +128,9 @@ In the `I18N` object: add the key to both `en` and `ro` blocks. Then either:
 | `teams` | `view-teams` | `renderTeamGrid`, `renderTeamBars` | `TEAMS` |
 | `inbox` | `view-inbox` | `renderInbox` | `INTAKE`, `MISSING_LOGS` |
 | `legend` | `view-legend` | `renderLegend` | derived from `I18N` |
+| `advanced` | `view-advanced` | `renderSimBar`, `renderLive` (what-if score), `renderInbox` (email flow), `renderArchitecture` | simulator wasm, layers in `renderArchitecture` |
+
+The first five tabs are for an HR user. Everything about generating data or how the system is built (company simulator, what-if scoring against the API, the email pipeline, architecture) goes in `advanced`, set apart at the bottom of the rail; the filter bar is hidden there and on `legend`. The simulated-company badge and "Back to base company" sit in the rail so they work from every tab.
 
 ### Sidebar (always visible)
 

@@ -49,8 +49,9 @@ On Windows, `run_people_pipeline.bat` will rebuild data from the CSV inputs and 
 | **Overview** | Top KPIs, attainment gauge, retention risk, bench risk, team performance |
 | **People** | Full employee table with retention signal, compliance status, next step |
 | **Teams** | Per-team cards with KPIs and AI-recommended actions |
-| **Inbox & Automation** | Email → CSV intake demo, items needing review, people missing time logs |
+| **Inbox** | Leave requests: recent intake, items needing review, a request form, people missing time logs |
 | **Legend** | Plain-language definitions for every metric and term in the dashboard |
+| **Advanced** | For IT, set apart at the bottom of the menu: the company simulator, the what-if attrition score against the live API, the email-automation flow and the architecture map |
 
 Click any number, row, or card to drill into the underlying records via a side drawer.
 Bottom of the left menu: the `EN / RO` toggle, persistent.
@@ -91,7 +92,7 @@ Two runs from a clean state produce byte-identical output. Fixed `random_state` 
 - Append-only CSV with full JSON audit log in `data/time_off_audit.jsonl`
 - Idempotent: re-running the pipeline never duplicates rows (keyed on a sha1 of the message-id)
 
-The dashboard's **Inbox & Automation** tab surfaces the resulting state — recent intake, parser-flagged items needing review, and people whose missing time logs don't line up with a known leave.
+The dashboard's **Inbox** tab surfaces the resulting state — recent intake, parser-flagged items needing review, and people whose missing time logs don't line up with a known leave.
 
 ## Stack
 

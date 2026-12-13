@@ -5,7 +5,8 @@
 - text colours meet WCAG AA (4.5:1) on every surface they sit on, form-control
   outlines meet 3:1;
 - there is no second theme to drift: no data-theme, no theme toggle;
-- in a browser the navigation is a left rail and body text is sans-serif.
+- in a browser the navigation is a left rail and body text is sans-serif;
+- generation and IT tools sit in the Advanced tab, the HR tabs carry none.
 """
 import re
 from pathlib import Path
@@ -86,4 +87,24 @@ def test_left_rail_and_sans_body(browser):  # noqa: F811
     assert "mono" not in page.evaluate("getComputedStyle(document.body).fontFamily").lower()
     assert "mono" in page.evaluate("getComputedStyle(document.querySelector('table.data td.num')).fontFamily").lower()
     assert errors == []
+    page.close()
+
+
+IT_TOOLS = ["#simGenerate", "#simScenario", "#liveScore", "#flowDiagram", "#archBody"]
+HR_TABS = ["overview", "employees", "teams", "inbox", "legend"]
+
+
+def test_it_tools_live_only_in_the_advanced_tab(browser):  # noqa: F811
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.route(re.compile(r"^https?://"), lambda route: route.fulfill(status=200, body=""))
+    page.goto(PAGE.resolve().as_uri())
+    tabs = page.eval_on_selector_all(".tab", "ts => ts.map(t => t.dataset.tab)")
+    assert tabs == HR_TABS + ["advanced"]
+    for sel in IT_TOOLS:
+        assert page.eval_on_selector(sel, "el => !!el.closest('#view-advanced')"), sel
+    for tab in HR_TABS:
+        page.click(f".tab[data-tab={tab}]")
+        assert all(not page.is_visible(sel) for sel in IT_TOOLS), tab
+    page.click(".tab[data-tab=advanced]")
+    assert page.is_visible("#simGenerate") and not page.is_visible(".filter-bar")
     page.close()

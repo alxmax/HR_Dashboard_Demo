@@ -67,6 +67,8 @@ code { font-family: var(--ff-mono); font-size: 0.92em; }
 .tab:hover { background: var(--bg-2); color: var(--ink-1); }
 .tab.active { background: color-mix(in srgb, var(--accent) 8%, var(--bg-1)); color: var(--accent); font-weight: 600; }
 .tab .tab-idx { display: none; }
+.tab-advanced { margin-top: 17px; position: relative; }
+.tab-advanced::before { content: ""; position: absolute; top: -9px; left: 12px; right: 12px; border-top: 1px solid var(--line-1); }
 
 .topbar-right { margin-top: auto; display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--ink-3); }
 .hdr-btn {
@@ -86,7 +88,7 @@ code { font-family: var(--ff-mono); font-size: 0.92em; }
   padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ink-3);
 }
 .api-badge.live { color: var(--green); border-color: color-mix(in srgb, var(--green) 35%, var(--bg-1)); background: color-mix(in srgb, var(--green) 8%, var(--bg-1)); }
-.live-panel { min-height: auto; margin-bottom: 14px; }
+.panel.live-panel { min-height: auto; margin-bottom: 14px; }
 .live-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 12px; align-items: end; }
 .live-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-3); }
 .live-form input, .live-form select, .sim-bar input, .sim-bar select {
@@ -107,8 +109,9 @@ code { font-family: var(--ff-mono); font-size: 0.92em; }
 .live-result .score { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 
 /* ════════════════ TOOLBARS: filters + company simulator ════════════════ */
-.filter-bar, .sim-bar, .layout { margin-left: var(--rail); }
-.filter-bar, .sim-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 14px 28px 0; }
+.filter-bar, .layout { margin-left: var(--rail); }
+.filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 14px 28px 0; }
+body[data-tab="advanced"] .filter-bar, body[data-tab="legend"] .filter-bar { display: none; }
 .filter-group { display: flex; align-items: center; gap: 4px; }
 .filter-label { font-size: 12.5px; color: var(--ink-3); font-weight: 500; margin-right: 6px; }
 .filter-pill {
@@ -119,6 +122,7 @@ code { font-family: var(--ff-mono); font-size: 0.92em; }
 .filter-pill:hover { color: var(--ink-1); border-color: var(--line-3); }
 .filter-pill.active { color: var(--on-accent); border-color: var(--accent); background: var(--accent); }
 .filter-divider { width: 16px; }
+.sim-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .sim-bar label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-3); }
 .sim-bar input { width: 110px; }
 .sim-msg { font-size: 12.5px; color: var(--ink-3); }
@@ -312,8 +316,9 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
 @media (max-width: 880px) {
   .topbar { position: static; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; border-right: none; border-bottom: 1px solid var(--line-1); }
   .tabs { flex-direction: row; flex-wrap: wrap; }
+  .tab-advanced { margin-top: 0; } .tab-advanced::before { display: none; }
   .topbar-right { margin: 0 0 0 auto; flex-direction: row; }
-  .filter-bar, .sim-bar, .layout { margin-left: 0; }
+  .filter-bar, .layout { margin-left: 0; }
   .sidebar { display: none; }
   .kpi-row { grid-template-columns: repeat(2, 1fr); }
 }
@@ -332,12 +337,13 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
     <button class="tab active" data-tab="overview" data-i18n="tab.overview">Overview</button>
     <button class="tab" data-tab="employees" data-i18n="tab.people">Colleagues</button>
     <button class="tab" data-tab="teams" data-i18n="tab.teams">Teams</button>
-    <button class="tab" data-tab="inbox" data-i18n="tab.inbox">Inbox &amp; Automation</button>
-    <button class="tab" data-tab="architecture" data-i18n="tab.architecture">Architecture</button>
+    <button class="tab" data-tab="inbox" data-i18n="tab.inbox">Inbox</button>
     <button class="tab" data-tab="legend" data-i18n="tab.legend">Legend</button>
+    <button class="tab tab-advanced" data-tab="advanced" data-i18n="tab.advanced">Advanced</button>
   </nav>
   <div class="topbar-right">
     <span id="simBadge" class="sim-badge"></span>
+    <button id="simBack" class="hdr-btn"><span data-i18n="sim.back">Back to base company</span></button>
     <a id="apiBadge" class="api-badge" target="_blank" rel="noopener"></a>
     <button id="langToggle" class="hdr-btn" title="Switch language">
       <span id="langCur" class="lang-cur">EN</span><span class="lang-sep">/</span><span id="langOther" class="lang-other">RO</span>
@@ -367,17 +373,6 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
   </div>
 </div>
 
-<!-- ──────────────── COMPANY SIMULATOR (SIM-DASHBOARD-015) ──────────────── -->
-<div class="sim-bar">
-  <span class="filter-label" data-i18n="sim.label">Company simulator</span>
-  <label><span data-i18n="sim.scenario">Scenario</span><select id="simScenario"></select></label>
-  <label><span data-i18n="sim.seed">Seed</span><input id="simSeed" type="number" min="0" max="4294967295" step="1" value="1"></label>
-  <label><span data-i18n="sim.headcount">Headcount</span><input id="simHeadcount" type="number" min="10" max="500" step="1" value="50"></label>
-  <button id="simGenerate" class="hdr-btn" disabled><span data-i18n="sim.generate">Generate</span></button>
-  <button id="simBack" class="hdr-btn"><span data-i18n="sim.back">Back to base company</span></button>
-  <span id="simMsg" class="sim-msg"></span>
-</div>
-
 <div class="layout">
   <main class="main">
 
@@ -405,7 +400,6 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
         <div class="panel">
           <div class="panel-head"><span data-i18n="panel.retention">Retention risk</span></div>
           <div class="risk-dist" id="riskDist"></div>
-          <div class="panel-foot"><span data-i18n="foot.computed_by">Computed by</span> <span class="output">score_attrition_risk.py</span> · IsolationForest</div>
         </div>
 
         <div class="panel">
@@ -436,7 +430,6 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
 
     <!-- ──────────────── TAB 2: PEOPLE ──────────────── -->
     <section class="view" id="view-employees">
-      <div class="panel live-panel" id="liveScore"></div>
       <div class="section-head"><span data-i18n="sec.everyone">Everyone</span> <span class="meta" id="empFullCount">· 50</span></div>
       <div class="table-wrap">
         <table class="data" id="empTableFull">
@@ -464,16 +457,6 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
     <!-- ──────────────── TAB 4: INBOX & AUTOMATION ──────────────── -->
     <section class="view" id="view-inbox">
       <div class="sim-note" data-i18n="sim.note.inbox">This tab shows the base company: the simulator does not generate emails or timesheets.</div>
-
-      <div class="panel" style="margin-bottom:14px">
-        <div class="panel-head">
-          <span>Email automation <span class="meta" style="color:var(--ink-3);font-weight:400">· how leave requests reach this dashboard</span></span>
-        </div>
-        <div id="flowDiagram" style="display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:8px 0 4px"></div>
-        <div class="panel-foot">
-          Polls Gmail/Outlook via API every 5 minutes · parses attachment · matches sender to employee · writes to <span class="output">data/time_off.csv</span> · dashboard reads the CSV on next pipeline run
-        </div>
-      </div>
 
       <div class="panel live-panel" id="liveLeave"></div>
 
@@ -504,8 +487,35 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
 
     </section>
 
-    <!-- ──────────────── TAB 5: ARCHITECTURE ──────────────── -->
-    <section class="view" id="view-architecture">
+    <!-- ──────────────── ADVANCED: generation and IT tools ──────────────── -->
+    <section class="view" id="view-advanced">
+      <div class="section-head" data-i18n="sec.advanced">Advanced</div>
+      <div style="font-size:13px;color:var(--ink-3);max-width:62ch;margin-bottom:22px;line-height:1.6" data-i18n="adv.intro">Tools for IT and for exploring the model. Day-to-day HR work needs only the tabs above.</div>
+
+      <div class="section-head" data-i18n="sim.label">Company simulator</div>
+      <div class="panel live-panel">
+        <div class="sim-bar">
+          <label><span data-i18n="sim.scenario">Scenario</span><select id="simScenario"></select></label>
+          <label><span data-i18n="sim.seed">Seed</span><input id="simSeed" type="number" min="0" max="4294967295" step="1" value="1"></label>
+          <label><span data-i18n="sim.headcount">Headcount</span><input id="simHeadcount" type="number" min="10" max="500" step="1" value="50"></label>
+          <button id="simGenerate" class="hdr-btn" disabled><span data-i18n="sim.generate">Generate</span></button>
+          <span id="simMsg" class="sim-msg"></span>
+        </div>
+        <div class="panel-foot" data-i18n="adv.sim_note">Generates a fictional company in your browser (Rust compiled to WebAssembly). Every HR tab shows it until you go back to the base company.</div>
+      </div>
+
+      <div class="panel live-panel" id="liveScore"></div>
+
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-head">
+          <span>Email automation <span class="meta" style="color:var(--ink-3);font-weight:400">· how leave requests reach this dashboard</span></span>
+        </div>
+        <div id="flowDiagram" style="display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:8px 0 4px"></div>
+        <div class="panel-foot">
+          Polls Gmail/Outlook via API every 5 minutes · parses attachment · matches sender to employee · writes to <span class="output">data/time_off.csv</span> · dashboard reads the CSV on next pipeline run
+        </div>
+      </div>
+
       <div class="section-head"><span data-i18n="sec.architecture">How this dashboard is built</span>
         <a href="arhitectura.html" target="_blank" style="margin-left:auto;font-family:var(--ff-body);font-size:11.5px;color:var(--accent);text-decoration:none;padding:4px 10px;border:1px solid var(--accent);" data-i18n="arch.open_full">→ Full architecture page</a>
       </div>
@@ -756,7 +766,7 @@ const CALENDAR_EVENTS_BY_DAY = {
 // ════════════════════════════ I18N ════════════════════════════
 const I18N = {
   en: {
-    "tab.overview":"Overview","tab.people":"Colleagues","tab.teams":"Teams","tab.inbox":"Inbox & Automation",
+    "tab.overview":"Overview","tab.people":"Colleagues","tab.teams":"Teams","tab.inbox":"Inbox","tab.advanced":"Advanced","sec.advanced":"Advanced",
     "api.live":"● Live API · docs","api.offline":"Offline snapshot","api.checking":"Connecting to API…",
     "emp.upcoming_meetings":"Upcoming meetings","emp.organizer":"Organizer","emp.no_meetings":"No synced meetings for this colleague.",
     "sim.label":"Company simulator","sim.scenario":"Scenario","sim.seed":"Seed","sim.headcount":"Headcount",
@@ -793,7 +803,6 @@ const I18N = {
     "sec.kpi_by_team":"KPI attainment by team","sec.intake":"Recent intake","sec.review":"Needs your review","sec.missing_logs":"People with missing time logs this week",
     "panel.on_target":"On target","panel.retention":"Retention risk","panel.team_perf":"How teams are performing",
     "gauge.label":"KPI attainment across the organization",
-    "foot.computed_by":"Computed by",
     "sb.snapshot":"Snapshot","sb.headcount":"Headcount","sb.teams":"Teams","sb.projects":"Projects",
     "sb.avg_perf":"Avg. performance","sb.attrition":"Attrition watch","sb.expired":"Expired certs",
     "sb.expiring":"Expiring soon","sb.compliant":"Compliant",
@@ -868,7 +877,9 @@ const I18N = {
     "cal.cat.all_hands":"All-hands","cal.cat.training":"Training","cal.cat.review":"Review",
     "cal.cat.leave":"Leave","cal.cat.onboarding":"Onboarding","cal.cat.interview":"Interview",
     // Architecture
-    "tab.architecture":"Architecture","sec.architecture":"How this dashboard is built",
+    "sec.architecture":"How this dashboard is built",
+    "adv.intro":"Tools for IT and for exploring the model. Day-to-day HR work needs only the tabs above.",
+    "adv.sim_note":"Generates a fictional company in your browser (Rust compiled to WebAssembly). Every HR tab shows it until you go back to the base company.",
     "arch.intro":"One-page architecture map. Every layer of the system, what it does, which files implement it. Click a block for details.",
     "arch.open_full":"→ Full architecture page",
     "arch.layer.frontend":"Frontend","arch.layer.backend":"Backend","arch.layer.api":"APIs","arch.layer.mcp":"MCP","arch.layer.ai":"AI / ML",
@@ -888,7 +899,7 @@ const I18N = {
     "lg.t.bench":"Bench risk","lg.d.bench":"People with no current project assignment, or whose project ends within 30–60 days. Helps Resourcing plan reassignments before someone sits idle.","lg.w.bench":"Overview · Bench risk panel",
   },
   ro: {
-    "tab.overview":"Sumar","tab.people":"Colegi","tab.teams":"Echipe","tab.inbox":"Inbox & Automatizare",
+    "tab.overview":"Sumar","tab.people":"Colegi","tab.teams":"Echipe","tab.inbox":"Inbox","tab.advanced":"Avansat","sec.advanced":"Avansat",
     "api.live":"● API live · docs","api.offline":"Snapshot offline","api.checking":"Conectare la API…",
     "sim.label":"Simulator de companie","sim.scenario":"Scenariu","sim.seed":"Seed","sim.headcount":"Angajați",
     "sim.generate":"Generează","sim.back":"Înapoi la compania de bază","sim.badge":"Simulat (seed {seed})",
@@ -924,7 +935,6 @@ const I18N = {
     "sec.kpi_by_team":"Realizare obiective pe echipă","sec.intake":"Emailuri recente","sec.review":"Necesită verificare manuală","sec.missing_logs":"Persoane fără pontaj săptămâna asta",
     "panel.on_target":"În țintă","panel.retention":"Risc plecare","panel.team_perf":"Cum se descurcă echipele",
     "gauge.label":"Realizare KPI la nivel de organizație",
-    "foot.computed_by":"Calculat de",
     "sb.snapshot":"Sumar","sb.headcount":"Angajați","sb.teams":"Echipe","sb.projects":"Proiecte",
     "sb.avg_perf":"Performanță medie","sb.attrition":"Risc retenție","sb.expired":"Certif. expirate",
     "sb.expiring":"Expiră curând","sb.compliant":"Conformi",
@@ -992,7 +1002,9 @@ const I18N = {
     "cal.cat.all_hands":"All-hands","cal.cat.training":"Training","cal.cat.review":"Review",
     "cal.cat.leave":"Concediu","cal.cat.onboarding":"Onboarding","cal.cat.interview":"Interviu",
     // Architecture
-    "tab.architecture":"Arhitectură","sec.architecture":"Cum e construit dashboard-ul",
+    "sec.architecture":"Cum e construit dashboard-ul",
+    "adv.intro":"Unelte pentru IT și pentru explorarea modelului. Pentru munca de zi cu zi în HR ajung tab-urile de mai sus.",
+    "adv.sim_note":"Generează o companie fictivă direct în browser (Rust compilat în WebAssembly). Toate tab-urile HR o arată până te întorci la compania de bază.",
     "arch.intro":"Hartă de arhitectură pe o pagină. Fiecare strat al sistemului, ce face, ce fișiere îl implementează. Click pe un bloc pentru detalii.",
     "arch.open_full":"→ Pagina completă de arhitectură",
     "arch.layer.frontend":"Frontend","arch.layer.backend":"Backend","arch.layer.api":"API-uri","arch.layer.mcp":"MCP","arch.layer.ai":"AI / ML",
@@ -1613,6 +1625,7 @@ function drillTeams(list, title, sub) {
 // ════════════════════════════ TAB SWITCHING ════════════════════════════
 $$('.tab').forEach(btn => btn.addEventListener("click", () => {
   state.tab = btn.dataset.tab;
+  document.body.dataset.tab = state.tab;
   $$('.tab').forEach(t => t.classList.toggle("active", t === btn));
   $$('.view').forEach(v => v.classList.toggle("active", v.id === `view-${state.tab}`));
 }));
