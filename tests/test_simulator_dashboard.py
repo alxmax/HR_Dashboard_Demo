@@ -114,6 +114,7 @@ def open_page(browser, url, init_script=None):
 
 
 def generate(page, scenario, seed, headcount):
+    page.click(".tab[data-tab=advanced]")  # the simulator lives in the Advanced tab
     page.wait_for_selector("#simGenerate:not([disabled])")
     page.select_option("#simScenario", str(["reference", "healthy", "burnout", "high_turnover"].index(scenario)))
     page.fill("#simSeed", str(seed))
@@ -148,8 +149,9 @@ def test_simulated_company_never_reaches_the_api(browser, server):
     assert page.is_disabled("#liveLeave button[type=submit]")
     for tab in page.query_selector_all(".tab"):
         tab.click()
-        for pill in page.query_selector_all(".view.active .filter-pill, .filter-pill"):
-            pill.click()
+        for pill in page.query_selector_all(".filter-pill"):
+            if pill.is_visible():  # the HR filters are hidden on Advanced and Legend
+                pill.click()
     page.click(".tab[data-tab=employees]")
     page.click("#empTableFull tbody tr")
     page.evaluate("closeDrawer()")

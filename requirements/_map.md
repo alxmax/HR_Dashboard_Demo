@@ -141,8 +141,8 @@ graph LR
   f_tests_test_company_generator_py_8["tests/test_company_generator.py:8"]
   SIM_COMPANY_013 -->|tested-by| f_tests_test_company_generator_py_8
   SIM_DASHBOARD_015["Simulator in the dashboard - one data path, isolated from the live API<br><small>SIM-DASHBOARD-015</small>"]
-  f_dashboard_demo_html_665["dashboard_demo.html:665"]
-  SIM_DASHBOARD_015 -->|implements| f_dashboard_demo_html_665
+  f_dashboard_demo_html_675["dashboard_demo.html:675"]
+  SIM_DASHBOARD_015 -->|implements| f_dashboard_demo_html_675
   f_docs_architecture_overview_html_4["docs/architecture-overview.html:4"]
   SIM_DASHBOARD_015 -->|generated-from| f_docs_architecture_overview_html_4
   f_scripts_embed_wasm_py_10["scripts/embed_wasm.py:10"]
