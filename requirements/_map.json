@@ -1071,6 +1071,10 @@
           "loc": "dashboard_demo.html:968"
         },
         {
+          "role": "generated-from",
+          "loc": "docs/architecture-overview.html:4"
+        },
+        {
           "role": "implements",
           "loc": "scripts/embed_wasm.py:10"
         },
