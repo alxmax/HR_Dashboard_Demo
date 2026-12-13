@@ -44,12 +44,12 @@ sample_data/*.csv  →  scripts/*.py  →  data/*.json + data/time_off.csv  → 
 - **No ES modules in `dashboard_demo.html`.** Chrome blocks ES-module loading under `file://`. Everything is one classic `<script>` block at the bottom of `<body>`.
 - **No `fetch()` for local files in the dashboard.** Same reason as above.
 - **Same-origin `/api/*` calls are the one exception**, and only through the `api()` helper in the `LIVE API` section of `dashboard_demo.html`: the page renders from the inlined constants first, calls the API only over http(s) on the Vercel deployment (never under `file://` or on GitHub Pages), times out after 3 s, and inserts API data with `textContent`. `tests/test_dashboard_drift.py` fails if the inlined snapshot and `data/*.json` drift apart or if any other fetch target appears.
-- **No external JS dependencies.** Google Fonts are the only external resource, with mono-font fallbacks.
+- **No external JS dependencies.** Google Fonts (Inter) are the only external resource, with system-font fallbacks.
 - **One build step is allowed: the company simulator's WebAssembly** (SIM-SCORE-014, SIM-DASHBOARD-015). The Rust crate compiles to `wasm32-unknown-unknown` with the toolchain pinned in `rust-toolchain.toml`; the output is committed and inlined into `dashboard_demo.html` as base64, instantiated from bytes in the classic script. Opening the page never needs the build. After changing `simulator/` or the exported models, run `python scripts/embed_wasm.py`; CI runs it with `--check` and fails if the inlined blob differs from the build output.
 
 ### Internationalization
 
-`window.LANG` ∈ `{en, ro}`, persisted to `localStorage`. Default is `en`. The toggle button is in the top-right corner.
+`window.LANG` ∈ `{en, ro}`, persisted to `localStorage`. Default is `en`. The toggle button is at the bottom of the left navigation rail.
 
 Translations live in a single `I18N` object at the top of the `<script>` block.
 
@@ -67,7 +67,7 @@ The fix is always to wrap only the translatable text in its own `<span data-i18n
 
 ### Theme
 
-`data-theme` on `<html>` ∈ `{light, dark}`, persisted to `localStorage`. Default is `light`. Theme drives a single set of CSS custom properties (`--bg-0`, `--ink-1`, `--gold`, etc.) — components reference the variables, not concrete colors.
+One light theme, no toggle. Every colour is a custom property in the `:root` block at the top of the stylesheet (`--bg-*`, `--ink-*`, `--line-*`, one `--accent`, status `--green` / `--orange` / `--red`); markup, JS and the rest of the CSS reference the variables, and tints are `color-mix()` of a variable. `--ff-body` (system sans, Inter on Windows) is for text, `--ff-mono` only for ids, table numbers and file names. Navigation is a left rail (`.topbar`, `--rail` wide). `tests/test_dashboard_theme.py` fails on a colour literal outside `:root` and on any text colour under 4.5:1 on the surfaces.
 
 ### Determinism
 
@@ -131,7 +131,7 @@ In the `I18N` object: add the key to both `en` and `ro` blocks. Then either:
 
 ### Sidebar (always visible)
 
-Renders `Snapshot` (top-line stats), a full-month **Outlook calendar** widget, and `Suggestions` (3 AI-insight cards). All hard-coded; not part of any render function.
+Renders `Snapshot` (top-line stats, recomputed from the shown company by `renderSidebarSnapshot`) and a full-month **Outlook calendar** widget (`renderCalendar`).
 
 The calendar widget is driven by three JS constants:
 - `CALENDAR_DAYS` — 14-day window with `iso_date`, `intensity`, `primary_category`

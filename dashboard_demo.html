@@ -1,557 +1,322 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PEOPLE OPS · Terminal Dashboard</title>
+<title>People Ops · HR Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root,[data-theme="dark"] {
-  --bg-0: #0a0b0d;
-  --bg-1: #101114;
-  --bg-2: #14161a;
-  --bg-3: #1a1c20;
-  --line-1: #1e2025;
-  --line-2: #2a2c32;
-  --line-3: #3a3d44;
-  --ink-1: #e8eaee;
-  --ink-2: #a4a8b0;
-  --ink-3: #6c707a;
-  --ink-4: #4a4d54;
-  --gold: #c8973a;
-  --gold-2: #e8b84b;
-  --gold-glow: rgba(232,184,75,0.4);
-  --teal: #2dd4bf;
-  --green: #30d158;
-  --red: #ff453a;
-  --orange: #ff9f0a;
-  --ff-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
-  --ff-disp: "Rajdhani", "JetBrains Mono", monospace;
-  color-scheme: dark;
-}
-[data-theme="light"] {
-  --bg-0: #f5f4f0;
-  --bg-1: #faf9f5;
-  --bg-2: #f0ede6;
-  --bg-3: #e8e5dc;
-  --line-1: #b8b3a2;
-  --line-2: #9e9988;
-  --line-3: #807b6a;
-  --ink-1: #2a2722;
-  --ink-2: #4a4640;
-  --ink-3: #6e6a60;
-  --ink-4: #948f80;
-  --gold: #8c5e15;
-  --gold-2: #a06f1c;
-  --gold-glow: rgba(160,111,28,0.40);
-  --teal: #0d7d72;
-  --green: #15803d;
-  --red: #b91c1c;
-  --orange: #b45309;
+/* ════════════════ THEME TOKENS ════════════════
+   One light theme. Every colour on the page resolves through these variables:
+   tests/test_dashboard_theme.py fails on a colour literal outside this block
+   and on any text colour below WCAG AA (4.5:1) on the surfaces. */
+:root {
+  --bg-0: #F5F5F7;            /* page */
+  --bg-1: #FFFFFF;            /* cards, rail, drawer */
+  --bg-2: #F5F5F7;            /* rows, inputs, table head */
+  --bg-3: #E8E8ED;            /* tracks, empty calendar cells */
+  --line-1: #E5E5EA;          /* separators */
+  --line-2: #D2D2D7;          /* card and pill outlines */
+  --line-3: #8E8E93;          /* form-control outlines (3:1 on white) */
+  --ink-1: #1D1D1F;
+  --ink-2: #3A3A3F;
+  --ink-3: #636366;
+  --ink-4: #6E6E73;
+  --accent: #0A7B83;          /* the one accent: active nav, links, primary numbers */
+  --on-accent: #FFFFFF;
+  --green: #1D7A35;           /* status: on target, low risk, thriving */
+  --orange: #C93400;          /* status: medium risk, needs review */
+  --red: #D70015;             /* status: high risk, at risk, expired */
+  --overlay: rgba(0, 0, 0, 0.32);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 8px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.16);
+  --radius: 14px;
+  --radius-sm: 8px;
+  --rail: 232px;
+  --ff-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  --ff-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;   /* ids, numbers in tables, file names */
   color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: var(--bg-0); color: var(--ink-1); min-height: 100vh; }
-body { font-family: var(--ff-mono); font-size: 12.5px; line-height: 1.5; -webkit-font-smoothing: antialiased; position: relative; overflow-x: hidden; }
+body { font-family: var(--ff-body); font-size: 14px; line-height: 1.5; letter-spacing: -0.01em; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+code { font-family: var(--ff-mono); font-size: 0.92em; }
 
-/* Background ambient — two slow-drifting radial glows + faint dot grid. */
-body::before {
-  content: ""; position: fixed; inset: -10%; pointer-events: none; z-index: 0;
-  background:
-    radial-gradient(ellipse 35% 25% at 18% 22%, rgba(232,184,75,0.10), transparent 60%),
-    radial-gradient(ellipse 30% 22% at 82% 78%, rgba(45,212,191,0.08), transparent 60%);
-  animation: bgDrift 45s ease-in-out infinite alternate;
-  filter: blur(2px);
-}
-body::after {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
-  background-image: radial-gradient(circle, rgba(232,184,75,0.04) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-[data-theme="light"] body::before {
-  background:
-    radial-gradient(ellipse 35% 25% at 18% 22%, rgba(140,94,21,0.08), transparent 60%),
-    radial-gradient(ellipse 30% 22% at 82% 78%, rgba(13,125,114,0.06), transparent 60%);
-}
-[data-theme="light"] body::after {
-  background-image: radial-gradient(circle, rgba(140,94,21,0.06) 1px, transparent 1px);
-}
-@keyframes bgDrift {
-  0%   { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
-  50%  { transform: translate3d(36px, -22px, 0) scale(1.05); opacity: 0.75; }
-  100% { transform: translate3d(-18px, 28px, 0) scale(0.98); opacity: 0.92; }
-}
-.topbar, .filter-bar, .layout { position: relative; z-index: 1; }
-
-/* ──────────────── TOPBAR ──────────────── */
+/* ════════════════ NAVIGATION RAIL (left) ════════════════ */
 .topbar {
-  height: 44px; background: var(--bg-0); border-bottom: 1px solid var(--line-2);
-  display: flex; align-items: center; padding: 0 16px; gap: 24px;
-  position: sticky; top: 0; z-index: 50;
+  position: fixed; inset: 0 auto 0 0; width: var(--rail); z-index: 60;
+  display: flex; flex-direction: column; gap: 4px; padding: 20px 12px;
+  background: var(--bg-1); border-right: 1px solid var(--line-1);
 }
-.brand { display: flex; align-items: center; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 18px; }
 .brand-hex {
-  width: 22px; height: 22px; background: transparent;
-  border: 1px solid var(--gold); color: var(--gold);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  display: grid; place-items: center; font-family: var(--ff-disp); font-size: 11px; font-weight: 700;
-  position: relative;
+  width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
+  background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700;
 }
-.brand-hex::before {
-  content:''; position:absolute; inset:2px;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: rgba(200,151,58,0.05);
-}
-.brand-name {
-  font-family: var(--ff-disp); font-size: 16px; font-weight: 700;
-  color: var(--ink-1); letter-spacing: 0.08em; text-transform: uppercase;
-}
-.brand-year {
-  font-family: var(--ff-mono); font-size: 9px; color: var(--gold);
-  letter-spacing: 0.12em; padding: 1px 6px; border: 1px solid var(--gold); margin-left: 4px;
-}
-
-.tabs { display: flex; height: 100%; gap: 0; flex: 1; }
+.brand-name { font-size: 15px; font-weight: 600; color: var(--ink-1); }
+.brand-year { display: none; }
+.tabs { display: flex; flex-direction: column; gap: 2px; }
 .tab {
-  display: flex; align-items: center; gap: 6px;
-  padding: 0 18px; height: 100%;
-  font-family: var(--ff-mono); font-size: 13px; font-weight: 500;
-  color: var(--ink-3); letter-spacing: 0;
-  cursor: pointer; background: transparent; border: none;
-  border-right: 1px solid var(--line-2); position: relative;
-  transition: color 120ms;
+  display: flex; align-items: center; height: 36px; padding: 0 12px;
+  border: none; border-radius: var(--radius-sm); background: transparent; cursor: pointer;
+  font-family: var(--ff-body); font-size: 14px; font-weight: 500; color: var(--ink-2); text-align: left;
+  transition: background 120ms, color 120ms;
 }
-.tab:first-child { border-left: 1px solid var(--line-2); }
-.tab:hover { color: var(--ink-1); }
+.tab:hover { background: var(--bg-2); color: var(--ink-1); }
+.tab.active { background: color-mix(in srgb, var(--accent) 8%, var(--bg-1)); color: var(--accent); font-weight: 600; }
 .tab .tab-idx { display: none; }
-.tab.active { color: var(--gold); }
-.tab.active .tab-idx { color: var(--gold-2); }
-.tab.active::after {
-  content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background: var(--gold);
-  box-shadow: 0 0 6px var(--gold-glow);
-}
 
-.topbar-right { display: flex; align-items: center; gap: 14px; font-family: var(--ff-mono); font-size: 11.5px; color: var(--ink-3); }
-
+.topbar-right { margin-top: auto; display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--ink-3); }
 .hdr-btn {
-  background: transparent; border: 1px solid var(--line-2); color: var(--ink-2);
-  padding: 5px 12px; font-family: var(--ff-mono); font-size: 12px; cursor: pointer;
-  transition: background 140ms, border-color 140ms, color 140ms, transform 80ms;
-  display: inline-flex; align-items: center; gap: 5px; user-select: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-2);
+  background: var(--bg-1); color: var(--ink-2); font-family: var(--ff-body); font-size: 13px;
+  cursor: pointer; user-select: none; transition: background 140ms, border-color 140ms, color 140ms, transform 80ms;
 }
-.hdr-btn:hover {
-  background: rgba(232,184,75,0.10); border-color: var(--gold); color: var(--gold-2);
-}
-.hdr-btn:active {
-  background: var(--gold); border-color: var(--gold); color: var(--bg-0);
-  transform: translateY(1px);
-}
-.lang-cur { color: var(--gold-2); font-weight: 700; }
-.lang-sep { color: var(--ink-4); }
-.lang-other { color: var(--ink-4); }
-.hdr-btn:active .lang-cur,
-.hdr-btn:active .lang-other,
-.hdr-btn:active .lang-sep { color: var(--bg-0); }
-.status-pulse { display: flex; align-items: center; gap: 6px; }
-.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s ease-in-out infinite; box-shadow: 0 0 6px rgba(48,209,88,0.6); }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-.build-tag { color: var(--gold); font-weight: 500; }
+.hdr-btn:hover { border-color: var(--accent); color: var(--accent); }
+.hdr-btn:active { transform: scale(0.98); }
+.lang-cur { color: var(--accent); font-weight: 700; }
+.lang-sep, .lang-other { color: var(--ink-4); }
 
-/* ──────────────── LIVE API ──────────────── */
+/* ════════════════ LIVE API ════════════════ */
 .api-badge {
-  font-family: var(--ff-mono); font-size: 11px; font-weight: 500; text-decoration: none;
-  padding: 3px 9px; border: 1px solid var(--line-2); color: var(--ink-3); white-space: nowrap;
+  font-size: 12px; font-weight: 500; text-decoration: none; text-align: center; white-space: nowrap;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ink-3);
 }
-.api-badge.live { color: var(--green); border-color: rgba(48,209,88,0.4); background: rgba(48,209,88,0.08); }
-.api-badge.live:hover { background: rgba(48,209,88,0.16); }
+.api-badge.live { color: var(--green); border-color: color-mix(in srgb, var(--green) 35%, var(--bg-1)); background: color-mix(in srgb, var(--green) 8%, var(--bg-1)); }
 .live-panel { min-height: auto; margin-bottom: 14px; }
 .live-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 12px; align-items: end; }
-.live-form label { display: flex; flex-direction: column; gap: 4px; font-family: var(--ff-mono); font-size: 11px; color: var(--ink-3); }
-.live-form input, .live-form select {
-  font-family: var(--ff-mono); font-size: 12.5px; color: var(--ink-1);
-  background: var(--bg-2); border: 1px solid var(--line-2); padding: 6px 8px;
+.live-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-3); }
+.live-form input, .live-form select, .sim-bar input, .sim-bar select {
+  font-family: var(--ff-body); font-size: 13px; color: var(--ink-1);
+  background: var(--bg-1); border: 1px solid var(--line-3); border-radius: var(--radius-sm); padding: 6px 9px;
 }
-.live-form input:focus, .live-form select:focus { outline: none; border-color: var(--gold); }
-.live-form button[type=submit] { justify-content: center; padding: 7px 12px; }
-.live-form button[disabled] { opacity: .45; cursor: not-allowed; }
-.live-msg { font-family: var(--ff-mono); font-size: 12px; margin-top: 10px; min-height: 1.2em; }
+.live-form input:focus, .live-form select:focus, .sim-bar input:focus, .sim-bar select:focus {
+  outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.live-form button[type=submit] { padding: 7px 12px; }
+.live-form button[disabled], .sim-bar button[disabled] { opacity: .45; cursor: not-allowed; }
+.live-msg { font-size: 13px; margin-top: 10px; min-height: 1.2em; }
 .live-msg.ok { color: var(--green); }
 .live-msg.err { color: var(--red); }
-.live-offline { font-size: 12.5px; color: var(--ink-3); margin: 0 0 10px; }
-.live-offline a { color: var(--gold-2); }
+.live-offline { font-size: 13px; color: var(--ink-3); margin: 0 0 10px; }
+.live-offline a { color: var(--accent); }
 .live-result { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
-.live-result .score { font-family: var(--ff-disp); font-size: 28px; font-weight: 700; }
+.live-result .score { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 
-/* ──────────────── COMPANY SIMULATOR ──────────────── */
-.sim-bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: var(--bg-1); border-bottom: 1px solid var(--line-1); flex-wrap: wrap; }
-.sim-bar label { display: flex; align-items: center; gap: 6px; font-family: var(--ff-mono); font-size: 11px; color: var(--ink-3); }
-.sim-bar input, .sim-bar select { font-family: var(--ff-mono); font-size: 12px; color: var(--ink-1); background: var(--bg-2); border: 1px solid var(--line-2); padding: 4px 6px; }
+/* ════════════════ TOOLBARS: filters + company simulator ════════════════ */
+.filter-bar, .sim-bar, .layout { margin-left: var(--rail); }
+.filter-bar, .sim-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 14px 28px 0; }
+.filter-group { display: flex; align-items: center; gap: 4px; }
+.filter-label { font-size: 12.5px; color: var(--ink-3); font-weight: 500; margin-right: 6px; }
+.filter-pill {
+  font-family: var(--ff-body); font-size: 13px; font-weight: 500; color: var(--ink-2);
+  padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--bg-1);
+  cursor: pointer; transition: all 120ms;
+}
+.filter-pill:hover { color: var(--ink-1); border-color: var(--line-3); }
+.filter-pill.active { color: var(--on-accent); border-color: var(--accent); background: var(--accent); }
+.filter-divider { width: 16px; }
+.sim-bar label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-3); }
 .sim-bar input { width: 110px; }
-.sim-bar button[disabled] { opacity: .45; cursor: not-allowed; }
-.sim-msg { font-family: var(--ff-mono); font-size: 11.5px; color: var(--ink-3); }
+.sim-msg { font-size: 12.5px; color: var(--ink-3); }
 .sim-msg.err { color: var(--red); }
-.sim-badge { display: none; font-family: var(--ff-mono); font-size: 11px; font-weight: 500; padding: 3px 9px; color: var(--gold); border: 1px solid currentColor; white-space: nowrap; }
-.sim-note { display: none; font-family: var(--ff-mono); font-size: 10.5px; color: var(--ink-3); margin: 0 0 8px; }
+.sim-badge { display: none; font-size: 12px; font-weight: 500; text-align: center; padding: 4px 10px; border-radius: 999px; color: var(--accent); border: 1px solid currentColor; white-space: nowrap; }
+.sim-note { display: none; font-size: 12px; color: var(--ink-3); margin: 0 0 8px; }
 body.simulated .sim-badge, body.simulated .sim-note { display: block; }
 body:not(.simulated) #simBack { display: none; }
 
-/* ──────────────── FILTER BAR ──────────────── */
-.filter-bar {
-  display: flex; align-items: center; gap: 12px; padding: 8px 16px;
-  background: var(--bg-1); border-bottom: 1px solid var(--line-1);
-  flex-wrap: wrap;
-}
-.filter-group { display: flex; align-items: center; gap: 4px; }
-.filter-label {
-  font-size: 11.5px; color: var(--ink-3); font-weight: 500;
-  padding-right: 8px; border-right: 1px solid var(--line-2); margin-right: 4px;
-}
-.filter-pill {
-  font-family: var(--ff-mono); font-size: 11.5px; font-weight: 500;
-  color: var(--ink-2);
-  padding: 4px 10px; border: 1px solid var(--line-2); background: transparent;
-  cursor: pointer; transition: all 120ms;
-}
-.filter-pill:hover { color: var(--ink-1); border-color: var(--ink-4); }
-.filter-pill.active { color: var(--gold); border-color: var(--gold); background: rgba(200,151,58,0.06); }
-.filter-divider { width: 1px; height: 18px; background: var(--line-2); margin: 0 4px; }
-
-/* ──────────────── LAYOUT ──────────────── */
-.layout { display: flex; min-height: calc(100vh - 92px); }
+/* ════════════════ LAYOUT ════════════════ */
+.layout { display: flex; min-height: 100vh; }
 .main { flex: 1; padding: 22px 28px 60px; min-width: 0; }
-.sidebar {
-  width: 240px; flex-shrink: 0; background: var(--bg-1);
-  border-left: 1px solid var(--line-2); padding: 22px 18px 32px;
-}
-
+.sidebar { width: 260px; flex-shrink: 0; padding: 22px 20px 32px 0; }
 .view { display: none; }
 .view.active { display: block; }
 
-/* ──────────────── SECTION HEADERS ──────────────── */
+/* Cards: one surface style for every boxed block */
+.kpi, .panel, .table-wrap, .sb-section, .arch-block {
+  background: var(--bg-1); border: none; border-radius: var(--radius); box-shadow: var(--shadow);
+}
+
 .section-head {
-  font-family: var(--ff-mono); font-size: 14px; color: var(--ink-1); font-weight: 500;
-  margin: 22px 0 14px; padding-bottom: 0;
-  display: flex; align-items: baseline; gap: 8px;
+  font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink-1);
+  margin: 26px 0 14px; display: flex; align-items: baseline; gap: 8px;
 }
 .section-head:first-of-type { margin-top: 4px; }
 .section-head .bracket { display: none; }
-.section-head .meta { color: var(--ink-3); font-size: 11.5px; font-weight: 400; }
+.section-head .meta { color: var(--ink-3); font-size: 13px; font-weight: 400; letter-spacing: 0; }
 
-/* ──────────────── KPI ROW ──────────────── */
+/* ════════════════ KPI ROW ════════════════ */
 .kpi-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 18px; }
-.kpi {
-  position: relative; padding: 16px 18px;
-  background: var(--bg-1); border: 1px solid var(--line-1);
-}
-.kpi::before {
-  content:''; position:absolute; top:0; left:0; right:0; height:1px;
-  background: var(--gold); opacity: 0.35;
-}
-.kpi-label {
-  font-family: var(--ff-mono); font-size: 11.5px; color: var(--ink-3);
-  margin-bottom: 6px;
-}
-.kpi-value {
-  font-family: var(--ff-disp); font-size: 28px; font-weight: 700;
-  line-height: 1; letter-spacing: 0.02em; color: var(--ink-1);
-}
-.kpi-value.gold { color: var(--gold-2); }
-.kpi-value.teal { color: var(--teal); }
+.kpi { padding: 16px 18px; }
+.kpi-label { font-size: 13px; color: var(--ink-3); margin-bottom: 6px; }
+.kpi-value { font-size: 28px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: var(--ink-1); }
+.kpi-value.gold, .kpi-value.teal { color: var(--accent); }
 .kpi-value.green { color: var(--green); }
 .kpi-value.red { color: var(--red); }
-.kpi-sub {
-  font-family: var(--ff-mono); font-size: 11px; color: var(--ink-3);
-  margin-top: 6px;
-  display: flex; align-items: center; gap: 4px;
-}
+.team-name { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink-1); margin-bottom: 4px; }
+.kpi-sub { font-size: 12px; color: var(--ink-3); margin-top: 6px; display: flex; align-items: center; gap: 4px; }
 .delta-up { color: var(--green); }
 .delta-dn { color: var(--red); }
 
-/* ──────────────── PANELS ROW ──────────────── */
+/* ════════════════ PANELS ════════════════ */
 .panel-row { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; margin-bottom: 18px; }
-.panel {
-  background: var(--bg-1); border: 1px solid var(--line-1); padding: 18px 20px;
-  display: flex; flex-direction: column; min-height: 200px;
-}
-.panel-head {
-  display: flex; align-items: center; justify-content: space-between;
-  font-family: var(--ff-mono); font-size: 13px; color: var(--ink-1); font-weight: 500;
-  margin-bottom: 14px;
-}
+.panel { padding: 18px 20px; display: flex; flex-direction: column; min-height: 200px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; color: var(--ink-1); margin-bottom: 14px; }
 .ai-badge {
-  font-family: var(--ff-mono); font-size: 10.5px; font-weight: 500;
-  padding: 2px 7px; border: 1px solid rgba(45,212,191,0.3);
-  background: rgba(45,212,191,0.10); color: var(--teal);
+  font-size: 11.5px; font-weight: 500; padding: 2px 8px; border-radius: 999px;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--bg-1));
 }
 
-/* Gauge panel */
+/* Gauge */
 .gauge-wrap { flex: 1; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; }
 .gauge-stack { position: relative; width: 130px; height: 130px; }
 .gauge-svg { width: 130px; height: 130px; display: block; }
-.gauge-track { fill: none; stroke: var(--line-2); stroke-width: 8; }
-.gauge-fill { fill: none; stroke: var(--gold); stroke-width: 8; stroke-linecap: butt; transform: rotate(-90deg); transform-origin: center; transition: stroke-dasharray 600ms; }
-.gauge-center {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  font-family: var(--ff-disp); font-size: 30px; font-weight: 700;
-  color: var(--gold-2); letter-spacing: 0.02em;
-}
-.gauge-label {
-  font-family: var(--ff-mono); font-size: 11.5px; color: var(--ink-3);
-  text-align: center;
-}
+.gauge-track { fill: none; stroke: var(--bg-3); stroke-width: 8; }
+.gauge-fill { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dasharray 600ms; }
+.gauge-center { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; color: var(--accent); }
+.gauge-label { font-size: 12.5px; color: var(--ink-3); text-align: center; }
 
-/* Risk distribution panel */
+/* Risk distribution */
 .risk-dist { display: flex; flex-direction: column; gap: 10px; flex: 1; }
 .risk-row {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 9px 10px; border: 1px solid; cursor: pointer; transition: background 100ms;
+  padding: 10px 12px; border-radius: 10px; background: var(--bg-2); cursor: pointer; transition: background 100ms;
 }
-.risk-row:hover { background: var(--bg-2); }
+.risk-row:hover { background: var(--bg-3); }
 .risk-row .left { display: flex; align-items: center; gap: 8px; }
-.risk-row .dot { width: 7px; height: 7px; border-radius: 50%; }
-.risk-row .lbl {
-  font-family: var(--ff-mono); font-size: 12px; font-weight: 600;
-}
-.risk-row .val {
-  font-family: var(--ff-disp); font-size: 20px; font-weight: 700;
-}
-.risk-high { color: var(--red); border-color: rgba(255,69,58,0.3); background: rgba(255,69,58,0.04); }
-.risk-high .dot { background: var(--red); box-shadow: 0 0 6px rgba(255,69,58,0.7); }
-.risk-med  { color: var(--orange); border-color: rgba(255,159,10,0.3); background: rgba(255,159,10,0.04); }
-.risk-med .dot { background: var(--orange); box-shadow: 0 0 6px rgba(255,159,10,0.7); }
-.risk-low  { color: var(--green); border-color: rgba(48,209,88,0.3); background: rgba(48,209,88,0.04); }
-.risk-low .dot { background: var(--green); box-shadow: 0 0 6px rgba(48,209,88,0.7); }
-.panel-foot {
-  margin-top: auto; padding-top: 10px; border-top: 1px dotted var(--line-2);
-  font-family: var(--ff-mono); font-size: 11px; color: var(--ink-3);
-}
-.panel-foot .output {
-  color: var(--teal); border: 1px solid rgba(45,212,191,0.25); padding: 1px 5px;
-  background: rgba(45,212,191,0.06);
-}
+.risk-row .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.risk-row .lbl { font-size: 13px; font-weight: 600; }
+.risk-row .val { font-size: 20px; font-weight: 600; }
+.risk-high { color: var(--red); }
+.risk-med  { color: var(--orange); }
+.risk-low  { color: var(--green); }
+.panel-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line-1); font-size: 12px; color: var(--ink-3); }
+.panel-foot .output { font-family: var(--ff-mono); color: var(--accent); padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 8%, var(--bg-1)); }
 
-/* Team bars panel */
+/* Team bars */
 .team-bars { display: flex; flex-direction: column; gap: 9px; flex: 1; }
-.team-bar {
-  display: grid; grid-template-columns: 100px 1fr 44px; gap: 10px; align-items: center;
-  cursor: pointer; padding: 2px 0;
-}
-.team-bar:hover .tb-name { color: var(--gold); }
-.tb-name {
-  font-family: var(--ff-mono); font-size: 11px; color: var(--ink-2);
-  letter-spacing: 0.04em; transition: color 120ms;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.bar-track { height: 3px; background: var(--bg-3); position: relative; }
-.bar-fill { height: 100%; position: absolute; top: 0; left: 0; transition: width 600ms ease; }
-.tb-val {
-  font-family: var(--ff-disp); font-size: 14px; font-weight: 700;
-  text-align: right; letter-spacing: 0.02em;
-}
+.team-bar { display: grid; grid-template-columns: 170px 1fr 52px; gap: 12px; align-items: center; cursor: pointer; padding: 2px 0; }
+.team-bar:hover .tb-name { color: var(--accent); }
+.tb-name { font-size: 13px; color: var(--ink-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 120ms; }
+.bar-track { height: 6px; border-radius: 3px; background: var(--bg-3); position: relative; overflow: hidden; }
+.bar-fill { height: 100%; position: absolute; top: 0; left: 0; border-radius: 3px; transition: width 600ms ease; }
+.tb-val { font-size: 14px; font-weight: 600; text-align: right; }
 
-/* ──────────────── DATA TABLE ──────────────── */
-.table-wrap {
-  background: var(--bg-1); border: 1px solid var(--line-1);
-}
-.table-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 14px; border-bottom: 1px solid var(--line-2);
-}
-table.data {
-  width: 100%; border-collapse: collapse; font-family: var(--ff-mono); font-size: 11px;
-}
-table.data th {
-  font-size: 11.5px; font-weight: 500; color: var(--ink-3);
-  text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line-2);
-  background: var(--bg-2);
-}
+/* ════════════════ DATA TABLE ════════════════ */
+.table-wrap { overflow: hidden; }
+.table-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line-1); }
+table.data { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.data th { font-size: 12.5px; font-weight: 500; color: var(--ink-3); text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line-1); background: var(--bg-1); }
 table.data th.num { text-align: right; }
-table.data td {
-  padding: 9px 14px; border-bottom: 1px solid var(--line-1);
-  color: var(--ink-1); font-size: 12.5px;
-}
-table.data td.num { text-align: right; }
+table.data td { padding: 10px 14px; border-bottom: 1px solid var(--line-1); color: var(--ink-1); }
+table.data td.num { text-align: right; font-family: var(--ff-mono); font-size: 12.5px; }
 table.data tbody tr { cursor: pointer; transition: background 100ms; }
-table.data tbody tr:hover { background: rgba(255,255,255,0.02); }
+table.data tbody tr:hover { background: var(--bg-2); }
 table.data .muted { color: var(--ink-3); }
 table.data .strong { font-weight: 600; }
-table.data .role { color: var(--ink-3); font-size: 10.5px; }
+table.data .role { color: var(--ink-3); font-size: 12px; }
 
-/* Risk pill in table */
+/* Status pills: colour from the status variable, tint mixed from it */
 .pill {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 2px 8px; border-radius: 2px;
-  font-family: var(--ff-mono); font-size: 11px; font-weight: 500;
-  border: 1px solid;
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  font-size: 12px; font-weight: 500; border: 1px solid color-mix(in srgb, currentColor 30%, var(--bg-1));
+  background: color-mix(in srgb, currentColor 7%, var(--bg-1));
 }
-.pill.high { color: var(--red); border-color: rgba(255,69,58,0.3); background: rgba(255,69,58,0.06); }
-.pill.med  { color: var(--orange); border-color: rgba(255,159,10,0.3); background: rgba(255,159,10,0.06); }
-.pill.low  { color: var(--green); border-color: rgba(48,209,88,0.3); background: rgba(48,209,88,0.06); }
-.pill.thriving { color: var(--green); border-color: rgba(48,209,88,0.3); background: rgba(48,209,88,0.06); }
-.pill.steady { color: var(--gold-2); border-color: rgba(232,184,75,0.3); background: rgba(232,184,75,0.06); }
-.pill.at_risk { color: var(--red); border-color: rgba(255,69,58,0.3); background: rgba(255,69,58,0.06); }
+.pill.high, .pill.at_risk { color: var(--red); }
+.pill.med { color: var(--orange); }
+.pill.low, .pill.thriving { color: var(--green); }
+.pill.steady { color: var(--ink-2); }
 
-/* ──────────────── SIDEBAR ──────────────── */
-.sb-section { margin-bottom: 18px; }
-.sb-head {
-  font-family: var(--ff-mono); font-size: 12px; color: var(--ink-2); font-weight: 500;
-  padding-bottom: 6px; border-bottom: 1px solid var(--line-2); margin-bottom: 8px;
-}
+/* ════════════════ SIDEBAR (right) ════════════════ */
+.sb-section { padding: 16px; margin-bottom: 14px; }
+.sb-head { font-size: 15px; font-weight: 600; color: var(--ink-1); padding-bottom: 8px; border-bottom: 1px solid var(--line-1); margin-bottom: 8px; }
 .sb-head .bracket { display: none; }
-.sb-row {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 5px 0; font-family: var(--ff-mono); font-size: 11.5px;
-}
+.sb-row { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; font-size: 13px; }
 .sb-lbl { color: var(--ink-3); }
-.sb-val {
-  font-family: var(--ff-disp); font-size: 14px; font-weight: 600;
-  color: var(--ink-1); letter-spacing: 0.02em;
-}
-.sb-val.gold { color: var(--gold-2); }
+.sb-val { font-size: 14px; font-weight: 600; color: var(--ink-1); }
+.sb-val.gold { color: var(--accent); }
 .sb-val.green { color: var(--green); }
 .sb-val.red { color: var(--red); }
 
-/* Calendar grid */
-.cal-grid {
-  display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px;
-  margin-top: 4px;
-}
+/* Calendar: training days tinted with the accent, other days with neutral ink; depth = event count */
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 4px; }
 .cal-cell {
-  aspect-ratio: 1; background: var(--bg-3);
+  aspect-ratio: 1; border-radius: 6px; background: var(--bg-2);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  font-family: var(--ff-mono); font-size: 8.5px;
-  color: var(--ink-3); cursor: pointer; transition: opacity 100ms;
+  font-size: 10px; color: var(--ink-3); cursor: pointer; transition: opacity 100ms;
 }
-.cal-cell:hover { opacity: 0.7; }
+.cal-cell:hover { opacity: 0.75; }
 .cal-cell.empty { background: transparent; cursor: default; }
-.cal-badge { font-size: 6.5px; padding: 0 3px; border-radius: 2px; line-height: 1.5; }
-.cal-hdr { background: transparent; color: var(--ink-4); font-size: 8px; letter-spacing: 0.04em; font-weight: 600; cursor: default; aspect-ratio: auto; padding: 2px 0; }
+.cal-badge { font-size: 8px; padding: 0 4px; border-radius: 999px; line-height: 1.5; }
+.cal-hdr { background: transparent; color: var(--ink-4); font-size: 10px; font-weight: 600; cursor: default; aspect-ratio: auto; padding: 2px 0; }
 .cal-hdr:hover { opacity: 1; }
 .cal-nav { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 4px; }
-.cal-nav-btn { background: transparent; border: 1px solid var(--line-2); color: var(--ink-2); font-size: 14px; width: 20px; height: 20px; cursor: pointer; display: grid; place-items: center; transition: border-color 100ms, color 100ms; line-height: 1; }
-.cal-nav-btn:hover { border-color: var(--gold); color: var(--gold); }
-#calMonthLabel { font-family: var(--ff-mono); font-size: 10.5px; color: var(--ink-1); font-weight: 600; letter-spacing: 0.02em; }
-.cal-foot {
-  font-family: var(--ff-mono); font-size: 11px; color: var(--ink-3);
-  margin-top: 6px; display: flex; justify-content: space-between;
-}
+.cal-nav-btn { width: 24px; height: 24px; border-radius: 50%; background: var(--bg-1); border: 1px solid var(--line-2); color: var(--ink-2); font-size: 14px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.cal-nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+#calMonthLabel { font-size: 13px; color: var(--ink-1); font-weight: 600; }
+.cal-foot { font-size: 11.5px; color: var(--ink-3); margin-top: 8px; display: flex; flex-wrap: wrap; gap: 10px; }
+.cal-key { display: inline-flex; align-items: center; gap: 4px; }
+.cal-key i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+.cal-key .training { background: color-mix(in srgb, var(--accent) 40%, var(--bg-1)); }
+.cal-key .busy { background: color-mix(in srgb, var(--ink-2) 40%, var(--bg-1)); }
+.cal-key .light { background: color-mix(in srgb, var(--ink-2) 25%, var(--bg-1)); }
 
-/* AI insights */
-.ai-card {
-  border-left: 2px solid var(--teal); padding: 7px 10px;
-  background: rgba(45,212,191,0.04); margin-bottom: 6px;
-  font-family: var(--ff-mono); font-size: 10px; line-height: 1.5; color: var(--ink-2);
-}
-.ai-card .ai-tag {
-  font-size: 10.5px; color: var(--teal); margin-bottom: 4px; font-weight: 600;
-}
-
-/* ──────────────── DRAWER ──────────────── */
-.dw-ov { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 90;
-  opacity: 0; pointer-events: none; transition: opacity 200ms; }
+/* ════════════════ DRAWER ════════════════ */
+.dw-ov { position: fixed; inset: 0; background: var(--overlay); opacity: 0; pointer-events: none; transition: opacity 200ms; }
+.dw-ov { z-index: 90; }
 .dw-ov.open { opacity: 1; pointer-events: auto; }
 .drawer {
-  position: fixed; top: 0; right: 0; height: 100vh; width: 440px; max-width: 92vw;
-  background: var(--bg-1); border-left: 1px solid var(--gold); z-index: 100;
-  transform: translateX(100%); transition: transform 220ms cubic-bezier(.4,0,.2,1);
+  position: fixed; top: 0; right: 0; height: 100vh; width: 440px; max-width: 92vw; z-index: 100;
+  background: var(--bg-1); border-radius: 16px 0 0 16px; box-shadow: var(--shadow-lg);
+  transform: translateX(105%); transition: transform 220ms cubic-bezier(.4,0,.2,1);
   display: flex; flex-direction: column;
 }
 .drawer.open { transform: translateX(0); }
-.dw-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding: 16px 20px; border-bottom: 1px solid var(--line-2);
-}
-.dw-title {
-  font-family: var(--ff-disp); font-size: 20px; font-weight: 700;
-  color: var(--gold-2); letter-spacing: 0.01em;
-}
-.dw-sub { font-family: var(--ff-mono); font-size: 12px; color: var(--ink-3); margin-top: 3px; }
-.dw-close { width: 28px; height: 28px; background: transparent; border: 1px solid var(--line-2);
-  color: var(--ink-2); cursor: pointer; font-size: 16px; line-height: 1;
-  display: grid; place-items: center; transition: all 120ms; }
-.dw-close:hover { border-color: var(--gold); color: var(--gold); }
+.dw-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line-1); }
+.dw-title { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink-1); }
+.dw-sub { font-size: 13px; color: var(--ink-3); margin-top: 3px; }
+.dw-close { width: 28px; height: 28px; border-radius: 50%; background: var(--bg-2); border: none; color: var(--ink-2); cursor: pointer; font-size: 16px; line-height: 1; display: grid; place-items: center; }
+.dw-close:hover { color: var(--accent); }
 .dw-body { flex: 1; overflow-y: auto; padding: 14px 20px 20px; }
-.dw-section {
-  font-family: var(--ff-mono); font-size: 12px; color: var(--ink-2); font-weight: 500;
-  margin: 16px 0 8px; padding-bottom: 5px; border-bottom: 1px solid var(--line-2);
-}
+.dw-section { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 18px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line-1); }
 .dw-section:first-child { margin-top: 0; }
-.dw-item {
-  padding: 9px 11px; background: var(--bg-2); border: 1px solid var(--line-1);
-  margin-bottom: 5px; font-family: var(--ff-mono); font-size: 10.5px;
-}
+.dw-item { padding: 10px 12px; border-radius: 10px; background: var(--bg-2); margin-bottom: 6px; font-size: 13px; }
 .dw-item .ih { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
 .dw-item .nm { color: var(--ink-1); font-weight: 600; }
-.dw-item .mt { color: var(--ink-3); font-size: 9.5px; }
-.dw-item .bd { color: var(--ink-2); font-size: 10px; }
-.dw-kv { display: flex; justify-content: space-between; padding: 4px 0;
-  border-bottom: 1px dotted var(--line-1); font-family: var(--ff-mono); font-size: 10.5px; }
+.dw-item .mt { color: var(--ink-3); font-size: 12px; }
+.dw-item .bd { color: var(--ink-2); font-size: 12.5px; }
+.dw-kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line-1); font-size: 13px; }
 .dw-kv:last-child { border-bottom: none; }
-.dw-kv .k { color: var(--ink-3); letter-spacing: 0.06em; }
-.dw-kv .v { color: var(--ink-1); }
-.dw-signal { display: inline-block; font-size: 9px; padding: 2px 6px; margin: 2px 3px 0 0;
-  border: 1px solid var(--line-2); color: var(--ink-2); letter-spacing: 0.06em; }
+.dw-kv .k { color: var(--ink-3); }
+.dw-kv .v { color: var(--ink-1); text-align: right; }
+.dw-signal { display: inline-block; font-size: 12px; padding: 2px 8px; margin: 2px 4px 0 0; border-radius: 999px; background: var(--bg-2); color: var(--ink-2); }
 
-/* Settings modal */
-.settings-ov { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 110;
-  opacity: 0; pointer-events: none; transition: opacity 200ms; }
-.settings-ov.open { opacity: 1; pointer-events: auto; }
-.settings-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.96);
-  width: 420px; max-width: 92vw; max-height: 88vh; background: var(--bg-1);
-  border: 1px solid var(--gold); z-index: 120; opacity: 0; pointer-events: none;
-  transition: opacity 180ms, transform 180ms cubic-bezier(.4,0,.2,1);
-  display: flex; flex-direction: column; }
-.settings-modal.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
-.settings-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding: 18px 22px; border-bottom: 1px solid var(--line-2); }
-.settings-title { font-family: var(--ff-disp); font-size: 20px; font-weight: 700; color: var(--gold-2);
-  letter-spacing: 0.02em; }
-.settings-sub { font-family: var(--ff-mono); font-size: 11.5px; color: var(--ink-3); margin-top: 3px; }
-.settings-body { padding: 18px 22px 22px; overflow-y: auto; }
-.settings-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0;
-  border-bottom: 1px dotted var(--line-2); }
-.settings-label { font-family: var(--ff-mono); font-size: 11.5px; color: var(--ink-3); font-weight: 500; }
-.settings-choice { display: flex; gap: 6px; }
-.seg { flex: 1; padding: 8px 12px; background: var(--bg-2); border: 1px solid var(--line-2);
-  color: var(--ink-2); cursor: pointer; transition: all 120ms; font-family: var(--ff-mono);
-  font-size: 12.5px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-.seg:hover { color: var(--ink-1); border-color: var(--ink-4); }
-.seg.active { background: var(--gold); border-color: var(--gold); color: var(--bg-0); font-weight: 700; }
-.settings-org { font-family: var(--ff-mono); font-size: 12.5px; color: var(--gold-2); padding: 6px 0; }
-.settings-input { padding: 8px 10px; background: var(--bg-2); border: 1px solid var(--line-2);
-  color: var(--ink-1); font-family: var(--ff-mono); font-size: 12px; outline: none;
-  transition: border-color 120ms; }
-.settings-input:focus { border-color: var(--gold); }
-.settings-hint { font-family: var(--ff-mono); font-size: 10.5px; color: var(--ink-3); line-height: 1.5; }
-.settings-foot { margin-top: 18px; padding-top: 12px; border-top: 1px dotted var(--line-2);
-  font-family: var(--ff-mono); font-size: 10.5px; color: var(--ink-3); line-height: 1.5; }
-
-/* Architecture tab */
-.arch-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px; margin-bottom: 24px; }
-.arch-block { background: var(--bg-1); border: 1px solid var(--line-1); padding: 16px 18px;
-  position: relative; cursor: pointer; transition: border-color 120ms, transform 120ms; }
-.arch-block:hover { border-color: var(--gold); transform: translateY(-2px); }
-.arch-block::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: var(--gold); opacity: 0.5; }
-.arch-block .ab-kind { font-family: var(--ff-mono); font-size: 10.5px; color: var(--gold);
-  letter-spacing: 0.08em; margin-bottom: 6px; }
-.arch-block .ab-title { font-family: var(--ff-disp); font-size: 18px; font-weight: 700;
-  color: var(--ink-1); letter-spacing: 0.02em; margin-bottom: 8px; }
-.arch-block .ab-desc { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+/* ════════════════ ARCHITECTURE TAB ════════════════ */
+.arch-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.arch-block { padding: 16px 18px; cursor: pointer; transition: transform 120ms; }
+.arch-block:hover { transform: translateY(-2px); }
+.arch-block .ab-kind { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
+.arch-block .ab-title { font-size: 17px; font-weight: 600; color: var(--ink-1); margin-bottom: 8px; }
+.arch-block .ab-desc { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
 .arch-block .ab-files { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
-.arch-block .ab-files code { font-family: var(--ff-mono); font-size: 10.5px; color: var(--teal);
-  background: rgba(45,212,191,0.08); padding: 2px 6px; border: 1px solid rgba(45,212,191,0.20); }
-.arch-flow { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 0;
-  font-family: var(--ff-mono); font-size: 11px; color: var(--ink-3); flex-wrap: wrap; }
-.arch-flow .step { padding: 6px 12px; border: 1px solid var(--line-2); background: var(--bg-2); }
-.arch-flow .arrow { color: var(--gold); }
+.arch-block .ab-files code { font-size: 11.5px; color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--bg-1)); padding: 2px 6px; border-radius: 6px; }
+.arch-flow { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 0; font-size: 12.5px; color: var(--ink-3); flex-wrap: wrap; }
+.arch-flow .step { padding: 6px 12px; border-radius: var(--radius-sm); background: var(--bg-1); box-shadow: var(--shadow); }
+.arch-flow .arrow { color: var(--accent); }
 
-/* Responsive */
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
 @media (max-width: 1100px) { .kpi-row { grid-template-columns: repeat(3, 1fr); } .panel-row { grid-template-columns: 1fr; } }
-@media (max-width: 880px)  { .sidebar { display: none; } .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 880px) {
+  .topbar { position: static; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; border-right: none; border-bottom: 1px solid var(--line-1); }
+  .tabs { flex-direction: row; flex-wrap: wrap; }
+  .topbar-right { margin: 0 0 0 auto; flex-direction: row; }
+  .filter-bar, .sim-bar, .layout { margin-left: 0; }
+  .sidebar { display: none; }
+  .kpi-row { grid-template-columns: repeat(2, 1fr); }
+}
 </style>
 </head>
 <body>
@@ -572,15 +337,11 @@ table.data .role { color: var(--ink-3); font-size: 10.5px; }
     <button class="tab" data-tab="legend" data-i18n="tab.legend">Legend</button>
   </nav>
   <div class="topbar-right">
-    <div class="status-pulse"><span class="live-dot"></span><span data-i18n="status.running">Pipeline running</span></div>
-    <div><span data-i18n="status.build">Build</span> <span class="build-tag">2026.05.14</span></div>
     <span id="simBadge" class="sim-badge"></span>
     <a id="apiBadge" class="api-badge" target="_blank" rel="noopener"></a>
     <button id="langToggle" class="hdr-btn" title="Switch language">
       <span id="langCur" class="lang-cur">EN</span><span class="lang-sep">/</span><span id="langOther" class="lang-other">RO</span>
     </button>
-    <button id="themeToggle" class="hdr-btn" title="Toggle light/dark">☾ Dark</button>
-    <button id="settingsToggle" class="hdr-btn" title="Settings" aria-label="Settings">⚙</button>
   </div>
 </header>
 
@@ -628,7 +389,7 @@ table.data .role { color: var(--ink-3); font-size: 10.5px; }
 
       <div class="panel-row">
         <div class="panel">
-          <div class="panel-head"><span data-i18n="panel.on_target">On target</span><span class="ai-badge" data-i18n="badge.live">Live</span></div>
+          <div class="panel-head"><span data-i18n="panel.on_target">On target</span></div>
           <div class="gauge-wrap">
             <div class="gauge-stack">
               <svg class="gauge-svg" viewBox="0 0 140 140">
@@ -642,13 +403,13 @@ table.data .role { color: var(--ink-3); font-size: 10.5px; }
         </div>
 
         <div class="panel">
-          <div class="panel-head"><span data-i18n="panel.retention">Retention risk</span><span class="ai-badge" data-i18n="badge.smart">Smart insight</span></div>
+          <div class="panel-head"><span data-i18n="panel.retention">Retention risk</span></div>
           <div class="risk-dist" id="riskDist"></div>
           <div class="panel-foot"><span data-i18n="foot.computed_by">Computed by</span> <span class="output">score_attrition_risk.py</span> · IsolationForest</div>
         </div>
 
         <div class="panel">
-          <div class="panel-head"><span data-i18n="panel.bench">Bench risk</span><span class="ai-badge" data-i18n="badge.cross">Cross-check</span></div>
+          <div class="panel-head"><span data-i18n="panel.bench">Bench risk</span></div>
           <div class="sim-note" data-i18n="sim.note.bench">Not simulated: bench status comes from the base company's timesheets.</div>
           <div class="risk-dist" id="benchDist"></div>
           <div class="panel-foot"><span data-i18n="foot.cross_checked">Cross-checked against project roster + timesheets</span></div>
@@ -707,7 +468,6 @@ table.data .role { color: var(--ink-3); font-size: 10.5px; }
       <div class="panel" style="margin-bottom:14px">
         <div class="panel-head">
           <span>Email automation <span class="meta" style="color:var(--ink-3);font-weight:400">· how leave requests reach this dashboard</span></span>
-          <span class="ai-badge">Active</span>
         </div>
         <div id="flowDiagram" style="display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:8px 0 4px"></div>
         <div class="panel-foot">
@@ -747,7 +507,7 @@ table.data .role { color: var(--ink-3); font-size: 10.5px; }
     <!-- ──────────────── TAB 5: ARCHITECTURE ──────────────── -->
     <section class="view" id="view-architecture">
       <div class="section-head"><span data-i18n="sec.architecture">How this dashboard is built</span>
-        <a href="arhitectura.html" target="_blank" style="margin-left:auto;font-family:var(--ff-mono);font-size:11.5px;color:var(--gold-2);text-decoration:none;padding:4px 10px;border:1px solid var(--gold);" data-i18n="arch.open_full">→ Full architecture page</a>
+        <a href="arhitectura.html" target="_blank" style="margin-left:auto;font-family:var(--ff-body);font-size:11.5px;color:var(--accent);text-decoration:none;padding:4px 10px;border:1px solid var(--accent);" data-i18n="arch.open_full">→ Full architecture page</a>
       </div>
       <div style="font-size:13px;color:var(--ink-3);max-width:62ch;margin-bottom:22px;line-height:1.6" data-i18n="arch.intro">
         One-page architecture map. Every layer of the system, what it does, which files implement it. Click a block for details.
@@ -790,77 +550,14 @@ table.data .role { color: var(--ink-3); font-size: 10.5px; }
         <button class="cal-nav-btn" id="calNext">›</button>
       </div>
       <div class="cal-grid" id="calGrid"></div>
-      <div class="cal-foot" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:9.5px">
-        <span style="display:inline-flex;align-items:center;gap:3px"><span style="width:8px;height:8px;background:rgba(13,125,114,0.55);display:inline-block"></span><span data-i18n="cal.cat.training">Training</span></span>
-        <span style="display:inline-flex;align-items:center;gap:3px"><span style="width:8px;height:8px;background:rgba(160,111,28,0.65);display:inline-block"></span><span data-i18n="cal.busy">Busy day</span></span>
-        <span style="display:inline-flex;align-items:center;gap:3px"><span style="width:8px;height:8px;background:rgba(160,111,28,0.30);display:inline-block"></span><span data-i18n="cal.light">Light day</span></span>
-      </div>
-    </div>
-
-    <div class="sb-section">
-      <div class="sb-head" data-i18n="sb.suggestions">Suggestions for this week</div>
-      <div class="sim-note" data-i18n="sim.note.base">Base company</div>
-      <div class="ai-card">
-        <div class="ai-tag" data-i18n="tag.retention">Retention</div>
-        <span data-i18n="ins.retention">4 high-risk employees in 4 different teams: three stand out for long tenure, high pay and promotions, one for low performance and training. Schedule 1:1s before end of week.</span>
-      </div>
-      <div class="ai-card">
-        <div class="ai-tag" data-i18n="tag.compliance">Compliance</div>
-        <span data-i18n="ins.compliance">17 medical / safety certificates expired. Renewals required before next project assignment.</span>
-      </div>
-      <div class="ai-card">
-        <div class="ai-tag" data-i18n="tag.teams">Teams</div>
-        <span data-i18n="ins.teams">4 teams at risk: Finance &amp; Legal reaches 12% of its KPI targets, Revenue Ops 40%, Product Discovery 63%, and Marketing &amp; Brand has no project on track. Org average 70%.</span>
+      <div class="cal-foot">
+        <span class="cal-key"><i class="training"></i><span data-i18n="cal.cat.training">Training</span></span>
+        <span class="cal-key"><i class="busy"></i><span data-i18n="cal.busy">Busy day</span></span>
+        <span class="cal-key"><i class="light"></i><span data-i18n="cal.light">Light day</span></span>
       </div>
     </div>
 
   </aside>
-</div>
-
-<!-- ──────────────── SETTINGS MODAL ──────────────── -->
-<div class="settings-ov" id="settingsOv"></div>
-<div class="settings-modal" id="settingsModal" role="dialog" aria-modal="true">
-  <div class="settings-head">
-    <div>
-      <div class="settings-title" data-i18n="settings.title">Settings</div>
-      <div class="settings-sub" data-i18n="settings.sub">Defaults persist across sessions in your browser.</div>
-    </div>
-    <button class="dw-close" id="settingsClose">×</button>
-  </div>
-  <div class="settings-body">
-    <div class="settings-row">
-      <label class="settings-label" data-i18n="settings.language">Default language</label>
-      <div class="settings-choice" id="settingsLang">
-        <button class="seg" data-set-lang="en">English</button>
-        <button class="seg" data-set-lang="ro">Română</button>
-      </div>
-    </div>
-    <div class="settings-row">
-      <label class="settings-label" data-i18n="settings.theme">Default theme</label>
-      <div class="settings-choice" id="settingsTheme">
-        <button class="seg" data-set-theme="light">☀ <span data-i18n="settings.light">Light</span></button>
-        <button class="seg" data-set-theme="dark">☾ <span data-i18n="settings.dark">Dark</span></button>
-      </div>
-    </div>
-    <div class="settings-row">
-      <label class="settings-label" data-i18n="settings.org">Organization</label>
-      <div class="settings-org" id="settingsOrg">—</div>
-    </div>
-    <div class="settings-row">
-      <label class="settings-label" for="settingsEmail" data-i18n="settings.email">HR inbox email (Gmail/Outlook)</label>
-      <input id="settingsEmail" class="settings-input" type="email" placeholder="hr@company.ro" autocomplete="off" />
-      <div class="settings-hint" data-i18n="settings.email_hint">Used by scripts/ingest_emails.py to identify which inbox to poll for leave requests.</div>
-    </div>
-    <div class="settings-row" style="border-bottom:none">
-      <label class="settings-label" for="settingsApi" data-i18n="settings.api">Microsoft Graph endpoint</label>
-      <input id="settingsApi" class="settings-input" type="text" placeholder="https://graph.microsoft.com/v1.0/users/{cal}/calendarView" autocomplete="off" />
-      <div class="settings-hint" data-i18n="settings.api_hint">Calendar sync endpoint. Leave blank to keep the demo mock provider.</div>
-    </div>
-    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line-2)">
-      <button id="settingsReset" class="hdr-btn" style="width:100%" data-i18n="settings.reset">Reset to organization defaults</button>
-    </div>
-    <div class="settings-foot" data-i18n="settings.note">Your choices are stored locally in this browser and survive pipeline re-runs.</div>
-  </div>
 </div>
 
 <!-- ──────────────── DRAWER ──────────────── -->
@@ -1056,20 +753,10 @@ const CALENDAR_EVENTS_BY_DAY = {
   "2026-05-27":[{title:"Quarterly skip-levels — Customer Success",category:"review",organizer:"carmen.dobre@company.ro",attendees:7}],
 };
 
-// Org-level defaults loaded by the dashboard. Pipeline writes data/settings.json;
-// the dashboard inlines the same shape here so it works without a server.
-const SETTINGS_DEFAULTS = {
-  org: "Acme Co · People Ops",
-  language: "en",
-  theme: "dark",
-  calendar_window_days: 14,
-};
-
 // ════════════════════════════ I18N ════════════════════════════
 const I18N = {
   en: {
     "tab.overview":"Overview","tab.people":"Colleagues","tab.teams":"Teams","tab.inbox":"Inbox & Automation",
-    "status.running":"Pipeline running","status.build":"Build",
     "api.live":"● Live API · docs","api.offline":"Offline snapshot","api.checking":"Connecting to API…",
     "emp.upcoming_meetings":"Upcoming meetings","emp.organizer":"Organizer","emp.no_meetings":"No synced meetings for this colleague.",
     "sim.label":"Company simulator","sim.scenario":"Scenario","sim.seed":"Seed","sim.headcount":"Headcount",
@@ -1105,18 +792,13 @@ const I18N = {
     "sec.glance":"This month at a glance","sec.people":"People","sec.everyone":"Everyone","sec.all_teams":"All teams",
     "sec.kpi_by_team":"KPI attainment by team","sec.intake":"Recent intake","sec.review":"Needs your review","sec.missing_logs":"People with missing time logs this week",
     "panel.on_target":"On target","panel.retention":"Retention risk","panel.team_perf":"How teams are performing",
-    "badge.live":"Live","badge.smart":"Smart insight","badge.active":"Active",
     "gauge.label":"KPI attainment across the organization",
     "foot.computed_by":"Computed by",
     "sb.snapshot":"Snapshot","sb.headcount":"Headcount","sb.teams":"Teams","sb.projects":"Projects",
     "sb.avg_perf":"Avg. performance","sb.attrition":"Attrition watch","sb.expired":"Expired certs",
     "sb.expiring":"Expiring soon","sb.compliant":"Compliant",
-    "sb.activity":"30-day activity","sb.suggestions":"Suggestions for this week",
+    "sb.activity":"30-day activity",
     "legend.pos":"positive","legend.neg":"negative",
-    "tag.retention":"Retention","tag.compliance":"Compliance","tag.teams":"Teams",
-    "ins.retention":"4 high-risk employees in 4 different teams: three stand out for long tenure, high pay and promotions, one for low performance and training. Schedule 1:1s before end of week.",
-    "ins.compliance":"17 medical / safety certificates expired. Renewals required before next project assignment.",
-    "ins.teams":"4 teams at risk: Finance & Legal reaches 12% of its KPI targets, Revenue Ops 40%, Product Discovery 63%, and Marketing & Brand has no project on track. Org average 70%.",
     // KPI tile labels
     "kpi.headcount":"Headcount","kpi.avg_perf":"Avg. performance","kpi.at_risk":"At risk",
     "kpi.on_target":"On target","kpi.expired":"Expired certs","kpi.training":"Training hours",
@@ -1198,13 +880,8 @@ const I18N = {
     "arch.d.ai":"Deterministic scoring: an sklearn IsolationForest for retention risk, and fixed thresholds on delivery metrics for team health. Designed to be replaced or augmented with an LLM-driven layer via the MCP server when needed.",
     "arch.flow.input":"CSV inputs","arch.flow.pipeline":"Python pipeline","arch.flow.data":"JSON + CSV artifacts","arch.flow.html":"Dashboard","arch.flow.mcp":"MCP server",
     // Settings
-    "settings.title":"Settings","settings.sub":"Defaults persist across sessions in your browser.",
-    "settings.language":"Default language","settings.theme":"Default theme","settings.org":"Organization",
-    "settings.light":"Light","settings.dark":"Dark",
-    "settings.reset":"Reset to organization defaults",
-    "settings.note":"Your choices are stored locally in this browser and survive pipeline re-runs. The 'Reset' button restores the values configured in data/settings.json.",
     // Bench
-    "panel.bench":"Bench risk","badge.cross":"Cross-check",
+    "panel.bench":"Bench risk",
     "foot.cross_checked":"Cross-checked against project roster + timesheets",
     "bench.unassigned":"Unassigned","bench.rolling_30":"Rolling off ≤ 30 days","bench.rolling_60":"Rolling off ≤ 60 days",
     "bench.people":"people","bench.ends":"ends","bench.no_project":"No active project",
@@ -1212,7 +889,6 @@ const I18N = {
   },
   ro: {
     "tab.overview":"Sumar","tab.people":"Colegi","tab.teams":"Echipe","tab.inbox":"Inbox & Automatizare",
-    "status.running":"Pipeline activ","status.build":"Build",
     "api.live":"● API live · docs","api.offline":"Snapshot offline","api.checking":"Conectare la API…",
     "sim.label":"Simulator de companie","sim.scenario":"Scenariu","sim.seed":"Seed","sim.headcount":"Angajați",
     "sim.generate":"Generează","sim.back":"Înapoi la compania de bază","sim.badge":"Simulat (seed {seed})",
@@ -1247,18 +923,13 @@ const I18N = {
     "sec.glance":"Pe scurt, luna asta","sec.people":"Oameni","sec.everyone":"Toți angajații","sec.all_teams":"Toate echipele",
     "sec.kpi_by_team":"Realizare obiective pe echipă","sec.intake":"Emailuri recente","sec.review":"Necesită verificare manuală","sec.missing_logs":"Persoane fără pontaj săptămâna asta",
     "panel.on_target":"În țintă","panel.retention":"Risc plecare","panel.team_perf":"Cum se descurcă echipele",
-    "badge.live":"Live","badge.smart":"Sugestie AI","badge.active":"Activ",
     "gauge.label":"Realizare KPI la nivel de organizație",
     "foot.computed_by":"Calculat de",
     "sb.snapshot":"Sumar","sb.headcount":"Angajați","sb.teams":"Echipe","sb.projects":"Proiecte",
     "sb.avg_perf":"Performanță medie","sb.attrition":"Risc retenție","sb.expired":"Certif. expirate",
     "sb.expiring":"Expiră curând","sb.compliant":"Conformi",
-    "sb.activity":"Activitate 30 zile","sb.suggestions":"Sugestii pentru săptămâna asta",
+    "sb.activity":"Activitate 30 zile",
     "legend.pos":"pozitiv","legend.neg":"negativ",
-    "tag.retention":"Retenție","tag.compliance":"Conformitate","tag.teams":"Echipe",
-    "ins.retention":"4 angajați cu risc ridicat de plecare, în 4 echipe diferite: trei ies în evidență prin vechime, salariu și promovări, unul prin performanță și training slabe. Programează 1:1 până vineri.",
-    "ins.compliance":"17 certificări medicale/SSM expirate. Reînnoirea e necesară înainte de noua repartizare pe proiect.",
-    "ins.teams":"4 echipe în pericol: Finance & Legal atinge 12% din țintele KPI, Revenue Ops 40%, Product Discovery 63%, iar Marketing & Brand nu are niciun proiect pe drum bun. Media org. 70%.",
     "kpi.headcount":"Angajați","kpi.avg_perf":"Performanță medie","kpi.at_risk":"În risc",
     "kpi.on_target":"În țintă","kpi.expired":"Certif. expirate","kpi.training":"Ore training",
     "kpi.sub_total":"din {n} total","kpi.sub_perf":"scala 1–5","kpi.sub_atrisk":"necesită 1:1 săpt. asta",
@@ -1333,20 +1004,11 @@ const I18N = {
     "arch.d.ai":"Scorare deterministă: un IsolationForest sklearn pentru riscul de plecare și praguri fixe pe metricile de livrare pentru sănătatea echipei. Proiectate să fie înlocuite sau augmentate cu un strat LLM via serverul MCP la nevoie.",
     "arch.flow.input":"CSV-uri de intrare","arch.flow.pipeline":"Pipeline Python","arch.flow.data":"Artefacte JSON + CSV","arch.flow.html":"Dashboard","arch.flow.mcp":"Server MCP",
     // Settings
-    "settings.title":"Setări","settings.sub":"Preferințele se păstrează între sesiuni în browser.",
-    "settings.language":"Limba implicită","settings.theme":"Tema implicită","settings.org":"Organizație",
-    "settings.light":"Luminos","settings.dark":"Întunecat",
-    "settings.reset":"Resetează la setările organizației",
-    "settings.note":"Alegerile tale sunt stocate local în acest browser și supraviețuiesc rerulărilor pipeline-ului. Butonul 'Resetează' aduce înapoi valorile din data/settings.json.",
-    "settings.email":"Email HR (Gmail/Outlook)",
-    "settings.email_hint":"Folosit de scripts/ingest_emails.py pentru a identifica inboxul de polled pentru cererile de concediu.",
-    "settings.api":"Endpoint Microsoft Graph",
-    "settings.api_hint":"Endpoint sincronizare calendar. Lasă gol pentru a păstra mock-ul demo.",
     "emp.upcoming_meetings":"Întâlniri viitoare",
     "emp.organizer":"Organizator",
     "emp.no_meetings":"Nu există întâlniri sincronizate pentru acest coleg.",
     // Bench
-    "panel.bench":"Risc bench","badge.cross":"Cross-check",
+    "panel.bench":"Risc bench",
     "foot.cross_checked":"Verificat cu rosterul de proiecte + pontaje",
     "bench.unassigned":"Fără proiect","bench.rolling_30":"Termină proiectul ≤ 30 zile","bench.rolling_60":"Termină proiectul ≤ 60 zile",
     "bench.people":"persoane","bench.ends":"se termină","bench.no_project":"Fără proiect activ",
@@ -1517,7 +1179,7 @@ function renderTeamBars(target = "#teamBars") {
   const sorted = [...TEAMS].sort((a,b) => b.attainment - a.attainment);
   $(target).innerHTML = sorted.map(t => {
     const color = t.attainment >= 0.85 ? "var(--green)" :
-                  t.attainment >= 0.65 ? "var(--gold-2)" : "var(--red)";
+                  t.attainment >= 0.65 ? "var(--accent)" : "var(--red)";
     return `
       <div class="team-bar" data-team="${t.id}">
         <div class="tb-name">${t.name}</div>
@@ -1575,8 +1237,8 @@ function renderTeamGrid() {
   $("#teamGrid").innerHTML = TEAMS.map(t => `
     <div class="kpi" data-team="${t.id}" style="cursor:pointer">
       <div class="kpi-label">${t.dept.toUpperCase()}</div>
-      <div class="kpi-value ${t.cluster === "thriving" ? "green" : t.cluster === "at_risk" ? "red" : "gold"}">${t.name}</div>
-      <div class="kpi-sub">${t.headcount} PEOPLE · ${pct(t.attainment)} ON TARGET · <span style="color:${t.cluster==="thriving"?"var(--green)":t.cluster==="at_risk"?"var(--red)":"var(--gold-2)"}">${t.cluster.replace("_"," ")}</span></div>
+      <div class="team-name">${t.name}</div>
+      <div class="kpi-sub">${t.headcount} PEOPLE · ${pct(t.attainment)} ON TARGET · <span class="pill ${t.cluster}">${t.cluster.replace("_"," ")}</span></div>
     </div>`).join("");
   $$('#teamGrid [data-team]').forEach(el => el.addEventListener("click", () => drillTeam(el.dataset.team)));
 }
@@ -1611,11 +1273,11 @@ function renderInbox() {
     { n:3, h:t("flow.3.h"), s:t("flow.3.s") },
     { n:4, h:t("flow.4.h"), s:t("flow.4.s") },
   ];
-  const stepCss = "flex:1;min-width:170px;background:var(--bg-2);border:1px solid var(--line-1);padding:14px 16px;display:flex;flex-direction:column;gap:4px;position:relative";
-  const arrowCss = "display:flex;align-items:center;color:var(--gold);font-size:18px;opacity:.55;padding:0 4px";
+  const stepCss = "flex:1;min-width:170px;background:var(--bg-2);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;position:relative";
+  const arrowCss = "display:flex;align-items:center;color:var(--accent);font-size:18px;opacity:.55;padding:0 4px";
   $("#flowDiagram").innerHTML = flowSteps.map((s, i) => `
     <div style="${stepCss}">
-      <div style="font-family:var(--ff-disp);font-size:14px;font-weight:700;color:var(--gold-2);letter-spacing:.02em">${s.n}. ${s.h}</div>
+      <div style="font-family:var(--ff-body);font-size:14px;font-weight:700;color:var(--accent);letter-spacing:.02em">${s.n}. ${s.h}</div>
       <div style="font-size:11.5px;color:var(--ink-3);line-height:1.5">${s.s}</div>
     </div>
     ${i < flowSteps.length - 1 ? `<div style="${arrowCss}">→</div>` : ""}
@@ -1675,7 +1337,7 @@ function renderInbox() {
               <div style="color:var(--ink-3);font-size:11.5px;margin-bottom:6px">From <code style="background:var(--bg-2);padding:1px 5px;color:var(--ink-2)">${r.sender}</code></div>
               <div style="color:var(--ink-2);font-size:12px;line-height:1.55">${r.review_note}</div>
             </div>
-            <span class="pill" style="color:var(--orange);border-color:rgba(217,134,11,.4);background:rgba(217,134,11,.08)">Needs review</span>
+            <span class="pill med">Needs review</span>
           </div>
         </div>
       `).join("");
@@ -1723,7 +1385,7 @@ function drillIntake(item) {
     ` : `
       <div class="dw-section">Pipeline outcome</div>
       <div class="dw-item no-click" style="border-left:2px solid var(--green)">
-        <div class="bd">Written to <code style="background:var(--bg-2);padding:1px 5px;color:var(--teal)">data/time_off.csv</code> · cross-referenced with timesheets · no conflicts found.</div>
+        <div class="bd">Written to <code style="background:var(--bg-2);padding:1px 5px;color:var(--accent)">data/time_off.csv</code> · cross-referenced with timesheets · no conflicts found.</div>
       </div>
     `}
   `;
@@ -1732,9 +1394,9 @@ function drillIntake(item) {
 
 // ════════════════════════════ CALENDAR ════════════════════════════
 const CAL_CAT_COLOR = {
-  all_hands: "var(--gold)",
-  training: "var(--teal)",
-  review: "var(--gold-2)",
+  all_hands: "var(--ink-2)",
+  training: "var(--accent)",
+  review: "var(--ink-2)",
   leave: "var(--red)",
   onboarding: "var(--green)",
   interview: "var(--orange)",
@@ -1771,20 +1433,14 @@ function renderCalendar() {
     if (total === 0) {
       cells.push(`<div class="cal-cell${isWeekend?" weekend":""}" title="${iso}">${d}</div>`);
     } else {
-      let bg, textColor, badgeBg;
-      if (hasTraining) {
-        const alpha = total <= 2 ? 0.35 : total <= 4 ? 0.58 : 0.82;
-        const isDark = total >= 5;
-        bg = `rgba(13,125,114,${alpha})`;
-        textColor = isDark ? "#fff" : "#0b6b61";
-        badgeBg = isDark ? "rgba(0,0,0,0.18)" : "rgba(13,125,114,0.22)";
-      } else {
-        const alpha = total === 1 ? 0.28 : total <= 2 ? 0.45 : total <= 4 ? 0.65 : 0.85;
-        const isDark = total >= 4;
-        bg = `rgba(160,111,28,${alpha})`;
-        textColor = isDark ? "#fff" : "var(--ink-1)";
-        badgeBg = isDark ? "rgba(0,0,0,0.20)" : "rgba(0,0,0,0.12)";
-      }
+      // Training days take the accent, other days neutral ink; the mix deepens with the event count.
+      const hue = hasTraining ? "var(--accent)" : "var(--ink-2)";
+      // Capped at 50% so the day number stays dark text on a light cell.
+      const pct = hasTraining ? (total <= 2 ? 18 : total <= 4 ? 32 : 50)
+                              : (total === 1 ? 12 : total <= 2 ? 20 : total <= 4 ? 32 : 45);
+      const bg = `color-mix(in srgb, ${hue} ${pct}%, var(--bg-1))`;
+      const textColor = "var(--ink-1)";
+      const badgeBg = `color-mix(in srgb, ${hue} 22%, transparent)`;
       cells.push(`<div class="cal-cell${isWeekend?" weekend":""}" data-day="${iso}"
         style="background:${bg};color:${textColor};" title="${iso} — ${total} event(s)">
         <span style="font-weight:600;line-height:1;">${d}</span>
@@ -1812,7 +1468,7 @@ function drillCalendarDay(day) {
             <div class="dw-item no-click">
               <div class="ih">
                 <span class="nm">${e.title}</span>
-                <span class="pill" style="color:${CAL_CAT_COLOR[e.category]};border-color:${CAL_CAT_COLOR[e.category]}55;background:${CAL_CAT_COLOR[e.category]}1a">${t("cal.cat." + e.category)}</span>
+                <span class="pill" style="color:${CAL_CAT_COLOR[e.category]}">${t("cal.cat." + e.category)}</span>
               </div>
               <div class="mt">${e.organizer} · ${e.attendees} ${t("cal.attendees")}</div>
             </div>`),
@@ -1918,7 +1574,7 @@ function drillTeam(teamId) {
     <div class="dw-kv"><span class="k">CLUSTER</span><span class="v"><span class="pill ${t.cluster}">${t.cluster.replace("_"," ")}</span></span></div>
 
     <div class="dw-section">[ AI · RECOMMENDATION ]</div>
-    <div style="color:var(--gold-2);font-family:var(--ff-disp);font-size:14px;letter-spacing:0.04em;margin-bottom:6px">${t.headline.toUpperCase()}</div>
+    <div style="color:var(--accent);font-family:var(--ff-body);font-size:14px;letter-spacing:0.04em;margin-bottom:6px">${t.headline.toUpperCase()}</div>
     ${t.actions.map(a => `<div class="dw-item no-click"><div class="bd">→ ${a}</div></div>`).join("")}
 
     <div class="dw-section">[ MEMBERS · N=${members.length} ]</div>
@@ -1972,94 +1628,6 @@ $$('.filter-pill').forEach(btn => btn.addEventListener("click", () => {
   renderEmpTable("#empTableFull tbody", true);
 }));
 
-// ════════════════════════════ THEME + LANG + SETTINGS ════════════════════════════
-// Persistence model: localStorage stores user overrides; SETTINGS_DEFAULTS holds
-// the org-level defaults from data/settings.json. Resolve order on init:
-//   1. localStorage (user choice)
-//   2. SETTINGS_DEFAULTS (org-level)
-//   3. hardcoded fallback (light + en)
-(function initThemeAndLang(){
-  const root = document.documentElement;
-  const savedTheme = localStorage.getItem("pa_theme") || SETTINGS_DEFAULTS.theme || "dark";
-  root.setAttribute("data-theme", savedTheme);
-  LANG = localStorage.getItem("pa_lang") || SETTINGS_DEFAULTS.language || "en";
-})();
-
-(function(){
-  const root = document.documentElement;
-  const btn = document.getElementById("themeToggle");
-  function setLabel() {
-    const th = root.getAttribute("data-theme") || "light";
-    btn.textContent = th === "dark" ? "☾ Dark" : "☀ Light";
-  }
-  setLabel();
-  btn.addEventListener("click", function () {
-    const cur = root.getAttribute("data-theme") || "light";
-    const next = cur === "dark" ? "light" : "dark";
-    root.setAttribute("data-theme", next);
-    localStorage.setItem("pa_theme", next);
-    setLabel();
-  });
-  window._setThemeLabel = setLabel;
-})();
-
-// ════════════════════════════ SETTINGS MODAL ════════════════════════════
-(function(){
-  const ov = document.getElementById("settingsOv");
-  const modal = document.getElementById("settingsModal");
-  const open = () => { ov.classList.add("open"); modal.classList.add("open"); paintActive(); };
-  const close = () => { ov.classList.remove("open"); modal.classList.remove("open"); };
-  document.getElementById("settingsToggle").addEventListener("click", open);
-  document.getElementById("settingsClose").addEventListener("click", close);
-  ov.addEventListener("click", close);
-  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-
-  function paintActive() {
-    document.querySelectorAll("[data-set-lang]").forEach(b =>
-      b.classList.toggle("active", b.dataset.setLang === LANG));
-    const th = document.documentElement.getAttribute("data-theme") || "light";
-    document.querySelectorAll("[data-set-theme]").forEach(b =>
-      b.classList.toggle("active", b.dataset.setTheme === th));
-    document.getElementById("settingsOrg").textContent = SETTINGS_DEFAULTS.org;
-    document.getElementById("settingsEmail").value = localStorage.getItem("pa_email") || "";
-    document.getElementById("settingsApi").value = localStorage.getItem("pa_api") || "";
-  }
-
-  document.getElementById("settingsEmail").addEventListener("input", e => {
-    localStorage.setItem("pa_email", e.target.value);
-  });
-  document.getElementById("settingsApi").addEventListener("input", e => {
-    localStorage.setItem("pa_api", e.target.value);
-  });
-
-  document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => {
-    LANG = b.dataset.setLang;
-    localStorage.setItem("pa_lang", LANG);
-    applyI18n();
-    renderAll();
-    paintActive();
-  }));
-  document.querySelectorAll("[data-set-theme]").forEach(b => b.addEventListener("click", () => {
-    document.documentElement.setAttribute("data-theme", b.dataset.setTheme);
-    localStorage.setItem("pa_theme", b.dataset.setTheme);
-    window._setThemeLabel && window._setThemeLabel();
-    paintActive();
-  }));
-  document.getElementById("settingsReset").addEventListener("click", () => {
-    localStorage.removeItem("pa_lang");
-    localStorage.removeItem("pa_theme");
-    localStorage.removeItem("pa_email");
-    localStorage.removeItem("pa_api");
-    LANG = SETTINGS_DEFAULTS.language;
-    document.documentElement.setAttribute("data-theme", SETTINGS_DEFAULTS.theme);
-    window._setThemeLabel && window._setThemeLabel();
-    applyI18n();
-    renderAll();
-    paintActive();
-  });
-})();
-
-// ════════════════════════════ LANG TOGGLE ════════════════════════════
 function renderLegend() {
   const groups = [
     { topic:"lg.topic.people", terms:["perf","comp","tenure","retention","bench"] },
@@ -2069,14 +1637,13 @@ function renderLegend() {
     { topic:"lg.topic.auto", terms:["intake","review","idem","audit","missing"] },
   ];
   const groupCss = "margin-bottom:32px";
-  const headCss = "font-family:var(--ff-mono);font-size:13px;color:var(--gold-2);font-weight:600;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line-2)";
+  const headCss = "font-family:var(--ff-body);font-size:13px;color:var(--accent);font-weight:600;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line-2)";
   const gridCss = "display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px";
-  const cardCss = "background:var(--bg-1);border:1px solid var(--line-1);padding:14px 16px;position:relative";
-  const accentCss = "position:absolute;top:0;left:0;width:24px;height:2px;background:var(--gold);opacity:.5";
-  const termCss = "font-family:var(--ff-disp);font-size:16px;font-weight:700;color:var(--ink-1);letter-spacing:.01em;margin-bottom:6px";
+  const cardCss = "background:var(--bg-1);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;position:relative";
+  const termCss = "font-family:var(--ff-body);font-size:16px;font-weight:700;color:var(--ink-1);letter-spacing:.01em;margin-bottom:6px";
   const defCss = "font-size:12.5px;color:var(--ink-2);line-height:1.6;margin-bottom:10px";
-  const whereCss = "font-size:11px;color:var(--ink-3);padding-top:8px;border-top:1px dotted var(--line-2);font-family:var(--ff-mono)";
-  const whereLblCss = "color:var(--teal);font-weight:600";
+  const whereCss = "font-size:11px;color:var(--ink-3);padding-top:8px;border-top:1px dotted var(--line-2);font-family:var(--ff-body)";
+  const whereLblCss = "color:var(--accent);font-weight:600";
 
   const html = groups.map(g => `
     <div style="${groupCss}">
@@ -2084,7 +1651,6 @@ function renderLegend() {
       <div style="${gridCss}">
         ${g.terms.map(k => `
           <div style="${cardCss}">
-            <div style="${accentCss}"></div>
             <div style="${termCss}">${t("lg.t."+k)}</div>
             <div style="${defCss}">${t("lg.d."+k)}</div>
             <div style="${whereCss}"><span style="${whereLblCss}">${t("lg.where")}</span> ${t("lg.w."+k)}</div>

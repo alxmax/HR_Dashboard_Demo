@@ -15,7 +15,7 @@ Double-click `dashboard_demo.html` to open — no server, no build step. All dat
 - **Single-file dashboard that works offline and live.** No framework, no bundler. Data is inlined, so it renders instantly and opens by double-click under `file://`; on the live site it also calls the FastAPI backend (badge in the header shows *Live API* or *Offline snapshot*). A CI test fails if the inlined snapshot drifts from the API data.
 - **Unsupervised ML that fits the data.** With no labelled attrition history, IsolationForest flags outliers on six signals (tenure, pay ratio, performance, time since review, promotions, training hours); two fixed thresholds on delivery put each team in a health bucket.
 - **Idempotent email intake.** Rows are keyed by a hash of the message-id, so re-running never duplicates a leave request; the inbox provider is an interface, ready for Gmail or Microsoft Graph.
-- **Built for a non-technical reader.** EN/RO toggle, light/dark theme, a Legend tab with plain-language definitions, and a drill-down behind every number.
+- **Built for a non-technical reader.** EN/RO toggle, a clean light layout with left navigation, a Legend tab with plain-language definitions, and a drill-down behind every number.
 - **AI-agent ready.** An MCP server stub exposes the HR data as resources and tools.
 - **Train offline, serve light.** scikit-learn stays in the pipeline; the API scores with a numpy port of the exported IsolationForest (identical scores, tested). Measured on Vercel: cold start 1.8 s instead of 7.0 s with scikit-learn in the function.
 - **A public write endpoint, guarded.** `POST /api/time-off` validates every field server-side, rate-limits per visitor, caps the table and wipes it daily; previews write to their own database branch.
@@ -29,7 +29,7 @@ A people-operations dashboard built as a portfolio piece. It demonstrates:
 - An **email-automation workflow** — incoming leave requests are parsed and written to a CSV that the dashboard consumes
 - An **Outlook calendar sidebar** — full-month view with meeting integration; teal for training days, gold intensity gradient for busy/light days
 - An **MCP server stub** (`scripts/mcp_server.py`) — exposes 6 HR data resources + 4 query tools following the Model Context Protocol standard (3 action tools are designed, not implemented)
-- A **single-file dashboard** with full drill-down, light/dark theme, English/Romanian toggle, and zero external runtime dependencies
+- A **single-file dashboard** with full drill-down, English/Romanian toggle, and zero external runtime dependencies
 - A bilingual **architecture explainer page** (`arhitectura.html`) — pipeline diagram, automation stages, and MCP layer in one page
 
 ## Open the dashboard
@@ -53,7 +53,7 @@ On Windows, `run_people_pipeline.bat` will rebuild data from the CSV inputs and 
 | **Legend** | Plain-language definitions for every metric and term in the dashboard |
 
 Click any number, row, or card to drill into the underlying records via a side drawer.
-Top-right corner: `EN / RO` and `Dark / Light` toggles, both persistent.
+Bottom of the left menu: the `EN / RO` toggle, persistent.
 
 ## Pipeline
 
