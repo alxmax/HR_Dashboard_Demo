@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ingest_hr import load_all
+from ingest_hr import HRTables, load_all
 
 
-def build_kpis() -> dict:
-    tables = load_all()
+def build_kpis(tables: HRTables | None = None) -> dict:
+    """Roll up per-team metrics; `tables` defaults to the sample data."""
+    tables = tables or load_all()
     emp, teams, proj = tables.employees, tables.teams, tables.projects
 
     by_team_emp = emp.groupby("team_id").agg(
