@@ -60,3 +60,24 @@ def test_inline_risk_matches_the_pipeline():
         if got != expected:
             mismatches.append((emp_id, got, expected))
     assert mismatches == []
+
+
+TEAM_ROW = re.compile(r'\{id:"(T\d+)",name:"([^"]+)",dept:"(\w+)",headcount:(\d+),avg_perf:([\d.]+),attainment:([\d.]+),'
+                      r'cluster:"(\w+)",headline:"([^"]*)",actions:\[([^\]]*)\]\}')
+KPI_TEAMS = {t["team_id"]: t for t in json.loads((ROOT / "data" / "kpis.json").read_text(encoding="utf-8"))["by_team"]}
+RECO = {r["team_id"]: r for r in json.loads((ROOT / "data" / "ai_recommendations.json").read_text(encoding="utf-8"))["records"]}
+
+
+def test_inline_teams_match_the_pipeline():
+    """Team metrics, bucket and playbook in the page equal data/kpis.json and data/ai_recommendations.json."""
+    rows = TEAM_ROW.findall(HTML)
+    assert {r[0] for r in rows} == set(KPI_TEAMS)
+    mismatches = []
+    for team_id, name, dept, headcount, perf, attainment, cluster, headline, actions in rows:
+        k, r = KPI_TEAMS[team_id], RECO[team_id]
+        got = (name, dept, int(headcount), float(perf), float(attainment), cluster, headline, json.loads(f"[{actions}]"))
+        expected = (k["team_name"], k["department"], k["headcount"], k["avg_perf_score"], k["avg_kpi_attainment"],
+                    r["cluster"], r["cluster_headline"], r["recommended_actions"])
+        if got != expected:
+            mismatches.append((team_id, got, expected))
+    assert mismatches == []

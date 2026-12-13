@@ -1,0 +1,1 @@
+{"at_risk": {"below_avg_kpi_attainment": 0.65, "max_on_track_pct": 0.0}, "features": ["avg_kpi_attainment", "on_track_pct"], "thriving": {"min_avg_kpi_attainment": 0.85, "min_on_track_pct": 0.5}}

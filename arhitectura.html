@@ -432,18 +432,18 @@ footer a:hover { color: var(--gold); }
       </article>
 
       <article class="stage">
-        <span class="tag">AI · CLUSTERIZARE</span>
+        <span class="tag">REGULI · SĂNĂTATE ECHIPĂ</span>
         <h3>Sănătatea echipei</h3>
         <div class="stage-flow">
           <div class="pd-node in"><svg class="icon lg"><use href="#i-building"/></svg><div class="pd-node-title">Date echipe</div><div class="pd-node-sub">8 echipe</div></div>
           <span class="sf-arrow">→</span>
-          <div class="pd-node proc"><svg class="icon lg"><use href="#i-chart"/></svg><div class="pd-node-title">Calcul metrici</div><div class="pd-node-sub">Performanță, KPI, proiecte</div></div>
+          <div class="pd-node proc"><svg class="icon lg"><use href="#i-chart"/></svg><div class="pd-node-title">Calcul metrici</div><div class="pd-node-sub">KPI atins, proiecte pe drum bun</div></div>
           <span class="sf-arrow">→</span>
-          <div class="pd-node ai"><svg class="icon lg"><use href="#i-cpu"/></svg><div class="pd-node-title">Grupare AI</div><div class="pd-node-sub">3 tipuri de echipă</div></div>
+          <div class="pd-node ai"><svg class="icon lg"><use href="#i-cpu"/></svg><div class="pd-node-title">Praguri fixe</div><div class="pd-node-sub">3 categorii de echipă</div></div>
           <span class="sf-arrow">→</span>
           <div class="pd-node out-h"><svg class="icon lg"><use href="#i-users"/></svg><div class="pd-node-title">Etichete echipă</div><div class="pd-node-sub">Sănătos · Stabil · La risc</div></div>
         </div>
-        <p>KMeans cu k=3 peste 5 metrici de echipă (perf mediu, realizare KPI, % proiecte la timp, completare medie, raport salariu). Numirea clusterelor se face pe centroid — nu hard-coded. Fiecare cluster mapat la un playbook de acțiuni.</p>
+        <p>Două praguri pe care le poate verifica oricine: în creștere = cel puțin 85% din țintele KPI și cel puțin jumătate din proiecte pe drum bun; în pericol = sub 65% din țintele KPI sau niciun proiect pe drum bun; restul, stabil. Regulile sunt exportate în <code>data/team_health_rules.json</code>, iar simulatorul le aplică la fel. Fiecare categorie e mapată la un playbook de acțiuni.</p>
         <div class="files"><code>scripts/cluster_team_health.py</code><code>data/ai_recommendations.json</code></div>
       </article>
 
@@ -707,18 +707,18 @@ footer a:hover { color: var(--gold); }
       </article>
 
       <article class="stage">
-        <span class="tag">AI · CLUSTERING</span>
+        <span class="tag">RULES · TEAM HEALTH</span>
         <h3>Team health</h3>
         <div class="stage-flow">
           <div class="pd-node in"><svg class="icon lg"><use href="#i-building"/></svg><div class="pd-node-title">Team data</div><div class="pd-node-sub">8 teams</div></div>
           <span class="sf-arrow">→</span>
-          <div class="pd-node proc"><svg class="icon lg"><use href="#i-chart"/></svg><div class="pd-node-title">Compute metrics</div><div class="pd-node-sub">Performance, KPI, projects</div></div>
+          <div class="pd-node proc"><svg class="icon lg"><use href="#i-chart"/></svg><div class="pd-node-title">Compute metrics</div><div class="pd-node-sub">KPI reached, projects on track</div></div>
           <span class="sf-arrow">→</span>
-          <div class="pd-node ai"><svg class="icon lg"><use href="#i-cpu"/></svg><div class="pd-node-title">AI grouping</div><div class="pd-node-sub">3 types of team</div></div>
+          <div class="pd-node ai"><svg class="icon lg"><use href="#i-cpu"/></svg><div class="pd-node-title">Fixed thresholds</div><div class="pd-node-sub">3 team buckets</div></div>
           <span class="sf-arrow">→</span>
           <div class="pd-node out-h"><svg class="icon lg"><use href="#i-users"/></svg><div class="pd-node-title">Team labels</div><div class="pd-node-sub">Thriving · Steady · At-risk</div></div>
         </div>
-        <p>KMeans with k=3 over 5 team-level metrics (avg performance, KPI attainment, on-track project rate, avg completion, avg comp ratio). Cluster naming derives from centroid — not hard-coded. Each cluster maps to an action playbook.</p>
+        <p>Two thresholds anyone can check: thriving = at least 85% of KPI targets and at least half of the projects on track; at risk = under 65% of KPI targets or no project on track; everything else is steady. The rules are exported to <code>data/team_health_rules.json</code>, and the simulator applies the same ones. Each bucket maps to an action playbook.</p>
         <div class="files"><code>scripts/cluster_team_health.py</code><code>data/ai_recommendations.json</code></div>
       </article>
 

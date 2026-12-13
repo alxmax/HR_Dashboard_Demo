@@ -76,18 +76,19 @@ def test_every_team_gets_one_stable_bucket_with_its_playbook():
         assert r["recommended_actions"] == cluster_team_health.CLUSTER_PLAYBOOK[r["cluster"]]["actions"]
 
 
-def test_nearest_exported_centroid_reproduces_every_bucket():
-    """PIPE-CLUSTER-004 AC-5: the export buckets a team without refitting."""
-    import numpy as np
+def test_team_health_rules_and_their_export():
+    """PIPE-CLUSTER-004: the thresholds decide each bucket, and data/ holds the same rules."""
+    import json
 
-    payload, model = cluster_team_health._build()
+    rules = json.loads((ROOT / "data" / "team_health_rules.json").read_text(encoding="utf-8"))
+    assert rules == cluster_team_health.RULES
     by_team = {t["team_id"]: t for t in compute_team_metrics.build_kpis()["by_team"]}
-    mean, scale = np.array(model["scaler_mean"]), np.array(model["scaler_scale"])
-    centroids = np.array(model["centroids"])
-    for r in payload["records"]:
-        x = np.array([by_team[r["team_id"]][f] for f in model["features"]])
-        nearest = int(np.argmin(((centroids - (x - mean) / scale) ** 2).sum(axis=1)))
-        assert model["names"][nearest] == r["cluster"]
+    got = {r["team_id"]: r["cluster"] for r in cluster_team_health.build_recommendations()["records"]}
+    for team_id, t in by_team.items():
+        a, o = t["avg_kpi_attainment"], t["on_track_pct"]
+        expected = "thriving" if a >= 0.85 and o >= 0.5 else "at_risk" if a < 0.65 or o == 0 else "steady"
+        assert got[team_id] == expected, (team_id, a, o)
+    assert sorted(got.values()).count("at_risk") >= 1 and "thriving" in got.values()
 
 
 def test_kpis_have_one_row_per_team():

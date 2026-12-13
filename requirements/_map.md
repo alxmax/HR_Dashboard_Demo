@@ -3,7 +3,7 @@ generated: 2026-12-13
 engine: 2026-12-04.1
 nodes: 17
 edges: 18
-design pass-rate: 69% (22/32 source files without a design candidate)
+design pass-rate: 68% (23/34 source files without a design candidate)
 ---
 
 # Requirement Map
@@ -21,7 +21,7 @@ graph LR
   subgraph sg_PIPE["PIPE"]
     PIPE_ATTRITION_003["Retention-risk scoring - IsolationForest anomaly score per employee<br><small>PIPE-ATTRITION-003</small>"]
     PIPE_CALENDAR_007["Calendar sync - fourteen-day window of HR-relevant events<br><small>PIPE-CALENDAR-007</small>"]
-    PIPE_CLUSTER_004["Team-health clustering - three buckets with a recommended next action<br><small>PIPE-CLUSTER-004</small>"]
+    PIPE_CLUSTER_004["Team-health buckets - three buckets from fixed delivery thresholds<br><small>PIPE-CLUSTER-004</small>"]
     PIPE_COMPLIANCE_005["Certification compliance and overtime exposure<br><small>PIPE-COMPLIANCE-005</small>"]
     PIPE_EMAIL_INTAKE_006["Email intake - inbox messages parsed into time-off rows<br><small>PIPE-EMAIL-INTAKE-006</small>"]
     PIPE_INGEST_HR_001["HR CSV ingest - normalized employee, team and project tables<br><small>PIPE-INGEST-HR-001</small>"]
@@ -87,9 +87,9 @@ graph LR
   PIPE_CALENDAR_007 -->|implements| f_scripts_sync_calendar_py_17
   f_tests_test_pipeline_py_1["tests/test_pipeline.py:1"]
   PIPE_CALENDAR_007 -->|tested-by| f_tests_test_pipeline_py_1
-  PIPE_CLUSTER_004["Team-health clustering - three buckets with a recommended next action<br><small>PIPE-CLUSTER-004</small>"]
-  f_scripts_cluster_team_health_py_7["scripts/cluster_team_health.py:7"]
-  PIPE_CLUSTER_004 -->|implements| f_scripts_cluster_team_health_py_7
+  PIPE_CLUSTER_004["Team-health buckets - three buckets from fixed delivery thresholds<br><small>PIPE-CLUSTER-004</small>"]
+  f_scripts_cluster_team_health_py_9["scripts/cluster_team_health.py:9"]
+  PIPE_CLUSTER_004 -->|implements| f_scripts_cluster_team_health_py_9
   f_tests_test_company_generator_py_8["tests/test_company_generator.py:8"]
   PIPE_CLUSTER_004 -->|tested-by| f_tests_test_company_generator_py_8
   f_tests_test_pipeline_py_1["tests/test_pipeline.py:1"]

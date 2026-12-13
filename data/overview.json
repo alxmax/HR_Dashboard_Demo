@@ -75,21 +75,30 @@
   ],
   "recommendations_summary": {
     "distribution": {
-      "at_risk": 1,
-      "steady": 6,
-      "thriving": 1
+      "at_risk": 4,
+      "steady": 2,
+      "thriving": 2
     },
     "features": [
-      "avg_perf_score",
       "avg_kpi_attainment",
-      "on_track_pct",
-      "avg_completion_pct",
-      "avg_comp_ratio"
+      "on_track_pct"
     ],
-    "model": "KMeans",
-    "n_clusters": 3,
+    "model": "rules",
     "n_teams": 8,
-    "random_state": 42
+    "rules": {
+      "at_risk": {
+        "below_avg_kpi_attainment": 0.65,
+        "max_on_track_pct": 0.0
+      },
+      "features": [
+        "avg_kpi_attainment",
+        "on_track_pct"
+      ],
+      "thriving": {
+        "min_avg_kpi_attainment": 0.85,
+        "min_on_track_pct": 0.5
+      }
+    }
   },
   "reference_today": "2026-05-14",
   "top_line": {

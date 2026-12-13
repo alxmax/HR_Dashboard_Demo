@@ -9,7 +9,7 @@
       "db/migrate.py": "3e1822505c30a8d8ed91e97f50a533a382ea0bc319e51f4fcf28c1e0f57a61c9"
     },
     "MCP-SERVER-009": {
-      "scripts/mcp_server.py": "7f4c7ceee7caf520a6dca01a331381560553bc784cb9047da157d3f2f5bb967a"
+      "scripts/mcp_server.py": "79d59a596cead866dd4ca27f2834a712178a86f164e27e6fc1466fb654480f67"
     },
     "PIPE-ATTRITION-003": {
       "scripts/attrition_model.py": "657401628b7d3c8fb42cba5e44771d1c5208783a32d559bcdb8becf29ac9688b",
@@ -19,7 +19,7 @@
       "scripts/sync_calendar.py": "96e70335111bdd7ec8214e01ba5376d01c3a6d74d2748c9cee59b4126a73ab8b"
     },
     "PIPE-CLUSTER-004": {
-      "scripts/cluster_team_health.py": "721ce68e82489758de09bf79bf69d5df70c0ae3d3e92beae4076bd5aaaf1e3fa"
+      "scripts/cluster_team_health.py": "7905e35dc978829b9a75387ad3ca071fa99a142db45d600e282eb494f3f0dde0"
     },
     "PIPE-COMPLIANCE-005": {
       "scripts/check_compliance.py": "858494412cdce912d3c5883d65ec153cf4c23b7fda070203fca9c1b52ede8ff7"
@@ -38,14 +38,14 @@
     },
     "SIM-COMPANY-013": {
       "simulator/src/bin/generate.rs": "1dcc605bf460889d53ca1083f12e261d40e62f5f3a699ce26f84b06f3e55986e",
-      "simulator/src/company.rs": "d5030228951bc69fe053449f7f3314682ad8a5b742b61bc26f1725c8832a3eba",
+      "simulator/src/company.rs": "950fbea89b85aaf22c5c2fc08cf31dfb416adfb9c2372874b6bc485cf33b154a",
       "simulator/src/date.rs": "3885febf1a487b76378d796873e11d8879133963f51058fcb4ab0f05beff18cb",
       "simulator/src/json.rs": "019efa1cf9a58be889d3b9504f7e8b4fbc646da18b3f29982f68fdbdaf2ce207",
       "simulator/src/rng.rs": "ee07657793065f07d6810268ed77b3a67c8c9a425a220e8415fe8b32c23e322e",
-      "simulator/src/teams.rs": "2e3f6975e9de450f1e3c024fc72fdaebd4127463a6c5e58290d9a42bcba5bd07"
+      "simulator/src/teams.rs": "c24d6f4050f4a7e715b995b38f825f4626654d6b17aded7fe219bf9acf58e5ae"
     },
     "SIM-DASHBOARD-015": {
-      "dashboard_demo.html": "5aaab2bcd7b8cdd8b35b18b5543f019a3f8a01b39c04b5fc8ea023dcecf2b229",
+      "dashboard_demo.html": "8fe416a3d9ddeb1fc631db4d31b20c2a7138ded57eac157fcd61b6e3234adb0a",
       "scripts/embed_wasm.py": "2441b24606ba7d9255f85e2d969688b4584fd8c7cc277c5eb60dd93dcda5399e"
     },
     "SIM-SCORE-014": {
