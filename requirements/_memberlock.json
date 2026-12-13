@@ -45,7 +45,7 @@
       "simulator/src/teams.rs": "c24d6f4050f4a7e715b995b38f825f4626654d6b17aded7fe219bf9acf58e5ae"
     },
     "SIM-DASHBOARD-015": {
-      "dashboard_demo.html": "b0d62dfa078f8258ec793168fb44406b47fa64dc16a19ce2da5813990686dc9c",
+      "dashboard_demo.html": "e6e697044317e03037e2801550bde0ef13bfc474185570850f1a4fb5f5434438",
       "scripts/embed_wasm.py": "2441b24606ba7d9255f85e2d969688b4584fd8c7cc277c5eb60dd93dcda5399e"
     },
     "SIM-SCORE-014": {

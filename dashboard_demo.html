@@ -128,6 +128,7 @@ body[data-tab="advanced"] .filter-bar, body[data-tab="legend"] .filter-bar { dis
 .sim-msg { font-size: 12.5px; color: var(--ink-3); }
 .sim-msg.err { color: var(--red); }
 .sim-badge { display: none; font-size: 12px; font-weight: 500; text-align: center; padding: 4px 10px; border-radius: 999px; color: var(--accent); border: 1px solid currentColor; white-space: nowrap; }
+.sample-note { font-size: 12px; color: var(--ink-3); margin: 0 0 10px; }
 .sim-note { display: none; font-size: 12px; color: var(--ink-3); margin: 0 0 8px; }
 body.simulated .sim-badge, body.simulated .sim-note { display: block; }
 body:not(.simulated) #simBack { display: none; }
@@ -406,7 +407,7 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
           <div class="panel-head"><span data-i18n="panel.bench">Bench risk</span></div>
           <div class="sim-note" data-i18n="sim.note.bench">Not simulated: bench status comes from the base company's timesheets.</div>
           <div class="risk-dist" id="benchDist"></div>
-          <div class="panel-foot"><span data-i18n="foot.cross_checked">Cross-checked against project roster + timesheets</span></div>
+          <div class="panel-foot"><span data-i18n="sample.bench">Sample data, not computed by the pipeline</span></div>
         </div>
       </div>
 
@@ -460,6 +461,7 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
 
       <div class="panel live-panel" id="liveLeave"></div>
 
+      <div class="sample-note" data-i18n="sample.inbox">Sample data: 10 example emails and a hand-made list of missing time logs. No mailbox or timesheet system is connected yet.</div>
       <div class="kpi-row" id="inboxKpis" style="grid-template-columns:repeat(4,1fr);"></div>
 
       <div class="section-head" data-i18n="sec.intake">Recent intake</div>
@@ -552,7 +554,8 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
     </div>
 
     <div class="sb-section">
-      <div class="sb-head" data-i18n="sb.calendar">Outlook · calendar</div>
+      <div class="sb-head" data-i18n="sb.calendar">Calendar</div>
+      <div class="sample-note" data-i18n="sample.calendar">Sample meetings. No calendar is connected yet.</div>
       <div class="sim-note" data-i18n="sim.note.base">Base company</div>
       <div class="cal-nav">
         <button class="cal-nav-btn" id="calPrev">‹</button>
@@ -867,8 +870,8 @@ const I18N = {
     // Where shown labels
     "lg.where":"Where it appears:",
     // Calendar
-    "sb.calendar":"Outlook · calendar",
-    "cal.outlook_sync":"Synced via Microsoft Graph API",
+    "sb.calendar":"Calendar",
+    "cal.outlook_sync":"Sample meetings, no calendar connected",
     "cal.events_on":"event(s) on this day",
     "cal.no_events":"No events scheduled.",
     "cal.attendees":"attendees",
@@ -893,10 +896,12 @@ const I18N = {
     // Settings
     // Bench
     "panel.bench":"Bench risk",
-    "foot.cross_checked":"Cross-checked against project roster + timesheets",
+    "sample.bench":"Sample data, not computed by the pipeline",
+    "sample.inbox":"Sample data: 10 example emails and a hand-made list of missing time logs. No mailbox or timesheet system is connected yet.",
+    "sample.calendar":"Sample meetings. No calendar is connected yet.",
     "bench.unassigned":"Unassigned","bench.rolling_30":"Rolling off ≤ 30 days","bench.rolling_60":"Rolling off ≤ 60 days",
     "bench.people":"people","bench.ends":"ends","bench.no_project":"No active project",
-    "lg.t.bench":"Bench risk","lg.d.bench":"People with no current project assignment, or whose project ends within 30–60 days. Helps Resourcing plan reassignments before someone sits idle.","lg.w.bench":"Overview · Bench risk panel",
+    "lg.t.bench":"Bench risk","lg.d.bench":"People with no current project assignment, or whose project ends within 30–60 days. Helps Resourcing plan reassignments before someone sits idle. In this demo the list is sample data; the pipeline does not compute it.","lg.w.bench":"Overview · Bench risk panel",
   },
   ro: {
     "tab.overview":"Sumar","tab.people":"Colegi","tab.teams":"Echipe","tab.inbox":"Inbox","tab.advanced":"Avansat","sec.advanced":"Avansat",
@@ -992,8 +997,8 @@ const I18N = {
     "lg.t.missing":"Pontaje lipsă","lg.d.missing":"Persoane ale căror ore săptămânale logate sunt sub 80% din așteptat, după ce se scad concediile înregistrate. Dashboard-ul sugerează o cauză probabilă pentru fiecare.","lg.w.missing":"Tab Inbox · tabelul Pontaje lipsă",
     "lg.where":"Unde apare:",
     // Calendar
-    "sb.calendar":"Outlook · calendar",
-    "cal.outlook_sync":"Sincronizat prin Microsoft Graph API",
+    "sb.calendar":"Calendar",
+    "cal.outlook_sync":"Întâlniri de exemplu, niciun calendar conectat",
     "cal.events_on":"eveniment(e) în ziua asta",
     "cal.no_events":"Niciun eveniment programat.",
     "cal.attendees":"participanți",
@@ -1021,10 +1026,12 @@ const I18N = {
     "emp.no_meetings":"Nu există întâlniri sincronizate pentru acest coleg.",
     // Bench
     "panel.bench":"Risc bench",
-    "foot.cross_checked":"Verificat cu rosterul de proiecte + pontaje",
+    "sample.bench":"Date de exemplu, necalculate de pipeline",
+    "sample.inbox":"Date de exemplu: 10 emailuri de test și o listă de pontaje lipsă făcută de mână. Nu e conectată nicio căsuță de email sau sistem de pontaj.",
+    "sample.calendar":"Întâlniri de exemplu. Nu e conectat niciun calendar.",
     "bench.unassigned":"Fără proiect","bench.rolling_30":"Termină proiectul ≤ 30 zile","bench.rolling_60":"Termină proiectul ≤ 60 zile",
     "bench.people":"persoane","bench.ends":"se termină","bench.no_project":"Fără proiect activ",
-    "lg.t.bench":"Risc bench","lg.d.bench":"Persoane fără proiect activ sau al căror proiect se termină în 30–60 de zile. Ajută echipa de resourcing să planifice reasignările înainte ca cineva să stea fără sarcină.","lg.w.bench":"Sumar · panou Risc bench",
+    "lg.t.bench":"Risc bench","lg.d.bench":"Persoane fără proiect activ sau al căror proiect se termină în 30–60 de zile. Ajută echipa de resourcing să planifice reasignările înainte ca cineva să stea fără sarcină. În demo lista e date de exemplu; pipeline-ul nu o calculează.","lg.w.bench":"Sumar · panou Risc bench",
   },
 };
 let LANG = localStorage.getItem("pa_lang") || "en";
