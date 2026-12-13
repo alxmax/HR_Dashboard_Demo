@@ -25,8 +25,6 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -r scripts/requirements.txt -r requirements.txt pytest httpx playwright==1.60.0
-      - name: Chromium for the dashboard browser tests
-        run: python -m playwright install --with-deps chromium
       - name: Build pipeline (run 1)
         run: python scripts/build_people_analytics.py
       - run: cp -r data /tmp/run1
@@ -42,6 +40,7 @@ jobs:
       - name: API tests (with Postgres)
         env:
           TEST_DATABASE_URL: "host=localhost user=postgres password=ci-only dbname=test"
+          REQUIRE_BROWSER: "1"  # the runner's Google Chrome; fail rather than skip the dashboard tests
         run: python -m pytest -q tests -rs
       - name: Secret scan (database URLs with credentials, Neon passwords)
         run: |

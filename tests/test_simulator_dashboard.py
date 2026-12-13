@@ -17,6 +17,7 @@ import hashlib
 import http.server
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -78,6 +79,8 @@ def browser():
             except Exception:
                 continue
         else:
+            if os.environ.get("REQUIRE_BROWSER"):
+                pytest.fail("REQUIRE_BROWSER is set but Playwright found no Chromium, Chrome or Edge")
             pytest.skip("no Chromium available to Playwright")
         yield b
         b.close()
