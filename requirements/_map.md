@@ -100,8 +100,8 @@ graph LR
   f_tests_test_pipeline_py_1["tests/test_pipeline.py:1"]
   PIPE_COMPLIANCE_005 -->|tested-by| f_tests_test_pipeline_py_1
   PIPE_EMAIL_INTAKE_006["Email intake - inbox messages parsed into time-off rows<br><small>PIPE-EMAIL-INTAKE-006</small>"]
-  f_scripts_ingest_emails_py_19["scripts/ingest_emails.py:19"]
-  PIPE_EMAIL_INTAKE_006 -->|implements| f_scripts_ingest_emails_py_19
+  f_scripts_ingest_emails_py_20["scripts/ingest_emails.py:20"]
+  PIPE_EMAIL_INTAKE_006 -->|implements| f_scripts_ingest_emails_py_20
   f_tests_test_pipeline_py_1["tests/test_pipeline.py:1"]
   PIPE_EMAIL_INTAKE_006 -->|tested-by| f_tests_test_pipeline_py_1
   PIPE_INGEST_HR_001["HR CSV ingest - normalized employee, team and project tables<br><small>PIPE-INGEST-HR-001</small>"]
@@ -141,8 +141,8 @@ graph LR
   f_tests_test_company_generator_py_8["tests/test_company_generator.py:8"]
   SIM_COMPANY_013 -->|tested-by| f_tests_test_company_generator_py_8
   SIM_DASHBOARD_015["Simulator in the dashboard - one data path, isolated from the live API<br><small>SIM-DASHBOARD-015</small>"]
-  f_dashboard_demo_html_678["dashboard_demo.html:678"]
-  SIM_DASHBOARD_015 -->|implements| f_dashboard_demo_html_678
+  f_dashboard_demo_html_679["dashboard_demo.html:679"]
+  SIM_DASHBOARD_015 -->|implements| f_dashboard_demo_html_679
   f_docs_architecture_overview_html_4["docs/architecture-overview.html:4"]
   SIM_DASHBOARD_015 -->|generated-from| f_docs_architecture_overview_html_4
   f_scripts_embed_wasm_py_10["scripts/embed_wasm.py:10"]

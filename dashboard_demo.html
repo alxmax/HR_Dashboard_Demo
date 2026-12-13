@@ -151,6 +151,7 @@ body:not(.simulated) #simBack { display: none; }
 }
 .section-head:first-of-type { margin-top: 4px; }
 .section-head .bracket { display: none; }
+.section-head .see-all { margin-left: auto; }
 .section-head .meta { color: var(--ink-3); font-size: 13px; font-weight: 400; letter-spacing: 0; }
 
 /* ════════════════ KPI ROW ════════════════ */
@@ -416,7 +417,7 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
         <div class="team-bars" id="teamBars"></div>
       </div>
 
-      <div class="section-head"><span data-i18n="sec.people">People</span> <span class="meta" id="peopleCount">· 50</span></div>
+      <div class="section-head"><span data-i18n="sec.at_risk">Most at risk</span> <span class="meta" id="peopleCount">· 8 / 50</span><button class="hdr-btn see-all" id="seeAllPeople"><span data-i18n="sec.see_all">All colleagues →</span></button></div>
       <div class="table-wrap">
         <table class="data" id="empTable">
           <thead><tr>
@@ -446,7 +447,7 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
 
     <!-- ──────────────── TAB 3: TEAMS ──────────────── -->
     <section class="view" id="view-teams">
-      <div class="section-head"><span data-i18n="sec.all_teams">All teams</span> <span class="meta">· 8</span></div>
+      <div class="section-head"><span data-i18n="sec.all_teams">All teams</span> <span class="meta" id="teamCount">· 8</span></div>
       <div class="kpi-row" id="teamGrid" style="grid-template-columns:repeat(4,1fr);"></div>
 
       <div class="section-head" data-i18n="sec.kpi_by_team">KPI attainment by team</div>
@@ -514,7 +515,7 @@ table.data .role { color: var(--ink-3); font-size: 12px; }
         </div>
         <div id="flowDiagram" style="display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:8px 0 4px"></div>
         <div class="panel-foot">
-          Polls Gmail/Outlook via API every 5 minutes · parses attachment · matches sender to employee · writes to <span class="output">data/time_off.csv</span> · dashboard reads the CSV on next pipeline run
+          Runs when the pipeline is built · reads subject and body · matches sender to employee · writes to <span class="output">data/time_off.csv</span> · this page shows the snapshot inlined at build time
         </div>
       </div>
 
@@ -802,7 +803,7 @@ const I18N = {
     "dept.engineering":"Engineering","dept.product":"Product","dept.operations":"Operations","dept.hr":"HR","dept.finance":"Finance","dept.marketing":"Marketing",
     "risk.high":"High","risk.medium":"Medium","risk.low":"Low",
     "range.30":"30 days","range.60":"60 days","range.90":"90 days",
-    "sec.glance":"This month at a glance","sec.people":"People","sec.everyone":"Everyone","sec.all_teams":"All teams",
+    "sec.glance":"This month at a glance","sec.at_risk":"Most at risk","sec.see_all":"All colleagues →","emp.no_risk":"No one at medium or high risk.","sec.everyone":"Everyone","sec.all_teams":"All teams",
     "sec.kpi_by_team":"KPI attainment by team","sec.intake":"Recent intake","sec.review":"Needs your review","sec.missing_logs":"People with missing time logs this week",
     "panel.on_target":"On target","panel.retention":"Retention risk","panel.team_perf":"How teams are performing",
     "gauge.label":"KPI attainment across the organization",
@@ -820,12 +821,12 @@ const I18N = {
     "ikpi.parsed":"Parsed automatically","ikpi.review":"Need your review","ikpi.on_leave":"On leave this week","ikpi.missing":"Missing time logs",
     "ikpi.sub_parsed":"last 14 days","ikpi.sub_review":"ambiguous parses","ikpi.sub_leave":"cross-checked with timesheets","ikpi.sub_missing":"reviewed against leave records",
     // Inbox flow steps
-    "flow.1.h":"Inbox","flow.1.s":"Gmail / Outlook API, polled every 5 minutes",
-    "flow.2.h":"Parser","flow.2.s":"parse_email.py — regex + OCR for attachments",
+    "flow.1.h":"Inbox","flow.1.s":"A mock inbox of 10 messages; a Gmail or Outlook provider plugs in",
+    "flow.2.h":"Parser","flow.2.s":"ingest_emails.py — regex on subject and body; PDFs flagged, not read",
     "flow.3.h":"CSV store","flow.3.s":"data/time_off.csv — append with audit trail",
     "flow.4.h":"Dashboard","flow.4.s":"This view + cross-check with timesheets",
     "panel.email_title":"Email automation","panel.email_sub":"how leave requests reach this dashboard",
-    "panel.email_foot":"Polls inbox via API every 5 minutes · parses attachment · matches sender to employee · writes to time_off.csv",
+    "panel.email_foot":"Runs when the pipeline is built · reads subject and body · matches sender to employee · writes to time_off.csv",
     // Table headers
     "th.id":"ID","th.name":"Name","th.role":"Role","th.team":"Team","th.dept":"Department",
     "th.tenure":"Tenure","th.perf":"Performance","th.comp":"Comp ratio","th.hours":"Hours YTD",
@@ -936,7 +937,7 @@ const I18N = {
     "dept.engineering":"Inginerie","dept.product":"Produs","dept.operations":"Operațiuni","dept.hr":"HR","dept.finance":"Financiar","dept.marketing":"Marketing",
     "risk.high":"Ridicat","risk.medium":"Mediu","risk.low":"Scăzut",
     "range.30":"30 zile","range.60":"60 zile","range.90":"90 zile",
-    "sec.glance":"Pe scurt, luna asta","sec.people":"Oameni","sec.everyone":"Toți angajații","sec.all_teams":"Toate echipele",
+    "sec.glance":"Pe scurt, luna asta","sec.at_risk":"Cei mai expuși riscului","sec.see_all":"Toți colegii →","emp.no_risk":"Nimeni cu risc mediu sau ridicat.","sec.everyone":"Toți angajații","sec.all_teams":"Toate echipele",
     "sec.kpi_by_team":"Realizare obiective pe echipă","sec.intake":"Emailuri recente","sec.review":"Necesită verificare manuală","sec.missing_logs":"Persoane fără pontaj săptămâna asta",
     "panel.on_target":"În țintă","panel.retention":"Risc plecare","panel.team_perf":"Cum se descurcă echipele",
     "gauge.label":"Realizare KPI la nivel de organizație",
@@ -951,12 +952,12 @@ const I18N = {
     "kpi.sub_target":"{a}/{b} proiecte","kpi.sub_certs":"medical / SSM","kpi.sub_training":"de la începutul anului",
     "ikpi.parsed":"Procesate automat","ikpi.review":"Necesită verificare","ikpi.on_leave":"În concediu săpt. asta","ikpi.missing":"Fără pontaj",
     "ikpi.sub_parsed":"ultimele 14 zile","ikpi.sub_review":"parse-uri ambigue","ikpi.sub_leave":"verificate cu pontaje","ikpi.sub_missing":"comparate cu concediile",
-    "flow.1.h":"Inbox","flow.1.s":"Gmail / Outlook API, interogat la 5 minute",
-    "flow.2.h":"Parser","flow.2.s":"parse_email.py — regex + OCR pe atașamente",
+    "flow.1.h":"Inbox","flow.1.s":"Un inbox de test cu 10 mesaje; un provider Gmail sau Outlook se poate conecta",
+    "flow.2.h":"Parser","flow.2.s":"ingest_emails.py — regex pe subiect și conținut; PDF-urile marcate, necitite",
     "flow.3.h":"CSV","flow.3.s":"data/time_off.csv — append cu pista de audit",
     "flow.4.h":"Dashboard","flow.4.s":"Acest view + cross-check cu pontajele",
     "panel.email_title":"Automatizare email","panel.email_sub":"cum ajung cererile de concediu în dashboard",
-    "panel.email_foot":"Interoghează inboxul la 5 minute · parsează atașamentul · potrivește expeditorul cu un angajat · scrie în time_off.csv",
+    "panel.email_foot":"Rulează la fiecare build al pipeline-ului · citește subiectul și conținutul · potrivește expeditorul cu un angajat · scrie în time_off.csv",
     "th.id":"ID","th.name":"Nume","th.role":"Rol","th.team":"Echipă","th.dept":"Departament",
     "th.tenure":"Vechime","th.perf":"Performanță","th.comp":"Raport salariu","th.hours":"Ore YTD",
     "th.risk":"Risc plecare","th.next":"Următorul pas","th.received":"Primit","th.sender":"Expeditor",
@@ -1093,7 +1094,6 @@ function renderKpiRow() {
     if (k.drill.kind === "all") drillEmployees(filteredEmployees(), k.drill.title, k.drill.sub);
     if (k.drill.kind === "risk") drillEmployees(EMPLOYEES.filter(e => e.risk === k.drill.value), k.drill.title, k.drill.sub);
   }));
-  $("#peopleCount").textContent = `· ${emps.length}`;
 }
 
 // ════════════════════════════ GAUGE ════════════════════════════
@@ -1212,10 +1212,13 @@ function renderTeamBars(target = "#teamBars") {
 }
 
 // ════════════════════════════ EMPLOYEE TABLE ════════════════════════════
+const OVERVIEW_AT_RISK_ROWS = 8;
 function renderEmpTable(target = "#empTable tbody", full = false) {
   $(full ? "#thRiskFull" : "#thRisk").textContent = t(SNAPSHOT.simulated ? "sim.risk_col" : "th.risk");
-  const emps = [...filteredEmployees()].sort((a,b) => b.score - a.score);
-  $(target).innerHTML = emps.map(e => {
+  const all = [...filteredEmployees()].sort((a,b) => b.score - a.score);
+  // Overview previews the people to talk to first; Colleagues lists everyone.
+  const emps = full ? all : all.filter(e => e.risk !== "low").slice(0, OVERVIEW_AT_RISK_ROWS);
+  $(target).innerHTML = emps.length ? emps.map(e => {
     const riskClass = e.risk === "high" ? "high" : e.risk === "medium" ? "med" : "low";
     if (full) {
       const status = e.score > 0.6 ? "INTERVENE" : e.score > 0.35 ? "WATCH" : "OK";
@@ -1244,15 +1247,17 @@ function renderEmpTable(target = "#empTable tbody", full = false) {
       <td class="num">${e.comp.toFixed(2)}</td>
       <td><span class="pill ${riskClass}">${e.risk}</span></td>
     </tr>`;
-  }).join("");
+  }).join("") : `<tr><td colspan="8" class="muted">${t("emp.no_risk")}</td></tr>`;
   $$(`${target.split(" ")[0]} tbody tr`).forEach(el => el.addEventListener("click", () => {
     drillEmployee(el.dataset.emp);
   }));
   if (full) $("#empFullCount").textContent = `· ${emps.length}`;
+  else $("#peopleCount").textContent = `· ${emps.length} / ${all.length}`;
 }
 
 // ════════════════════════════ TEAM GRID ════════════════════════════
 function renderTeamGrid() {
+  $("#teamCount").textContent = `· ${TEAMS.length}`;
   $("#teamGrid").innerHTML = TEAMS.map(t => `
     <div class="kpi" data-team="${t.id}" style="cursor:pointer">
       <div class="kpi-label">${t.dept.toUpperCase()}</div>
@@ -1264,16 +1269,16 @@ function renderTeamGrid() {
 
 // ════════════════════════════ INBOX TAB ════════════════════════════
 const INTAKE = [
-  { id:"M-2026-014", received:"2026-05-13 09:42", sender:"maria.ionescu@company.ro", type:"Medical leave", emp:"E002", emp_name:"Maria Ionescu", from:"2026-05-13", to:"2026-05-17", source:"Gmail API", status:"parsed" },
-  { id:"M-2026-013", received:"2026-05-12 17:08", sender:"diana.l@company.ro", type:"Medical leave", emp:"E008", emp_name:"Diana Lupu", from:"2026-05-12", to:"2026-05-22", source:"Gmail API + OCR", status:"parsed" },
-  { id:"M-2026-012", received:"2026-05-12 11:21", sender:"a.cojanu@company.ro", type:"Vacation", emp:"E045", emp_name:"Andrei Cojanu", from:"2026-05-19", to:"2026-05-26", source:"Gmail API", status:"parsed" },
-  { id:"M-2026-011", received:"2026-05-11 14:55", sender:"u.dorina@external.net", type:"Medical leave", emp:null, emp_name:"(unmatched sender)", from:"2026-05-09", to:"2026-05-14", source:"Gmail API + OCR", status:"needs_review", review_note:"Sender domain not in employee directory — likely Dorina Petrescu (E034)?" },
-  { id:"M-2026-010", received:"2026-05-10 08:33", sender:"sergiu.m@company.ro", type:"Vacation", emp:"E027", emp_name:"Sergiu Marcu", from:"2026-05-20", to:"2026-05-27", source:"Gmail API", status:"parsed" },
-  { id:"M-2026-009", received:"2026-05-09 16:14", sender:"catalin.ursu@company.ro", type:"Medical leave", emp:"E031", emp_name:"Catalin Ursu", from:"2026-05-04", to:"2026-05-08", source:"Gmail API + OCR", status:"needs_review", review_note:"Date range overlaps an already-recorded leave for E031 (2026-05-05 → 2026-05-12)" },
-  { id:"M-2026-008", received:"2026-05-08 10:02", sender:"alexandra.d@company.ro", type:"Training", emp:"E006", emp_name:"Alexandra Dima", from:"2026-05-15", to:"2026-05-16", source:"Gmail API", status:"parsed" },
-  { id:"M-2026-007", received:"2026-05-07 13:45", sender:"ileana.s@company.ro", type:"Personal", emp:"E049", emp_name:"Ileana Sarbu", from:"2026-05-07", to:"2026-05-07", source:"Gmail API", status:"parsed" },
-  { id:"M-2026-006", received:"2026-05-06 09:18", sender:"r.diaconu@company.ro", type:"Medical leave", emp:"E047", emp_name:"Razvan Diaconu", from:"2026-05-02", to:"2026-05-05", source:"Gmail API + OCR", status:"parsed" },
-  { id:"M-2026-005", received:"2026-05-05 11:40", sender:"i.constantin@company.ro", type:"Vacation", emp:"E022", emp_name:"Iulia Constantin", from:"2026-05-26", to:"2026-06-06", source:"Gmail API", status:"parsed" },
+  { id:"M-2026-014", received:"2026-05-13 09:42", sender:"maria.ionescu@company.ro", type:"Medical leave", emp:"E002", emp_name:"Maria Ionescu", from:"2026-05-13", to:"2026-05-17", source:"Mock inbox + PDF (not read)", status:"parsed" },
+  { id:"M-2026-013", received:"2026-05-12 17:08", sender:"diana.l@company.ro", type:"Medical leave", emp:"E008", emp_name:"Diana Lupu", from:"2026-05-12", to:"2026-05-22", source:"Mock inbox + PDF (not read)", status:"parsed" },
+  { id:"M-2026-012", received:"2026-05-12 11:21", sender:"a.cojanu@company.ro", type:"Vacation", emp:"E045", emp_name:"Andrei Cojanu", from:"2026-05-19", to:"2026-05-26", source:"Mock inbox", status:"parsed" },
+  { id:"M-2026-011", received:"2026-05-11 14:55", sender:"u.dorina@external.net", type:"Medical leave", emp:null, emp_name:"(unmatched sender)", from:"2026-05-09", to:"2026-05-14", source:"Mock inbox + PDF (not read)", status:"needs_review", review_note:"Sender domain not in employee directory — likely Dorina Petrescu (E034)?" },
+  { id:"M-2026-010", received:"2026-05-10 08:33", sender:"sergiu.m@company.ro", type:"Vacation", emp:"E027", emp_name:"Sergiu Marcu", from:"2026-05-20", to:"2026-05-27", source:"Mock inbox", status:"parsed" },
+  { id:"M-2026-009", received:"2026-05-09 16:14", sender:"catalin.ursu@company.ro", type:"Medical leave", emp:"E031", emp_name:"Catalin Ursu", from:"2026-05-04", to:"2026-05-08", source:"Mock inbox + PDF (not read)", status:"needs_review", review_note:"Date range overlaps an already-recorded leave for E031 (2026-05-05 → 2026-05-12)" },
+  { id:"M-2026-008", received:"2026-05-08 10:02", sender:"alexandra.d@company.ro", type:"Training", emp:"E006", emp_name:"Alexandra Dima", from:"2026-05-15", to:"2026-05-16", source:"Mock inbox", status:"parsed" },
+  { id:"M-2026-007", received:"2026-05-07 13:45", sender:"ileana.s@company.ro", type:"Personal", emp:"E049", emp_name:"Ileana Sarbu", from:"2026-05-07", to:"2026-05-07", source:"Mock inbox", status:"parsed" },
+  { id:"M-2026-006", received:"2026-05-06 09:18", sender:"r.diaconu@company.ro", type:"Medical leave", emp:"E047", emp_name:"Razvan Diaconu", from:"2026-05-02", to:"2026-05-05", source:"Mock inbox + PDF (not read)", status:"parsed" },
+  { id:"M-2026-005", received:"2026-05-05 11:40", sender:"i.constantin@company.ro", type:"Vacation", emp:"E022", emp_name:"Iulia Constantin", from:"2026-05-26", to:"2026-06-06", source:"Mock inbox", status:"parsed" },
 ];
 
 const MISSING_LOGS = [
@@ -1630,6 +1635,7 @@ function drillTeams(list, title, sub) {
 }
 
 // ════════════════════════════ TAB SWITCHING ════════════════════════════
+$("#seeAllPeople").addEventListener("click", () => $('.tab[data-tab=employees]').click());
 $$('.tab').forEach(btn => btn.addEventListener("click", () => {
   state.tab = btn.dataset.tab;
   document.body.dataset.tab = state.tab;

@@ -28,7 +28,7 @@ Every line in this section is binding.
 - When only the loose surname match applies and it finds more than one employee, `_match_employee()` returns no employee, so the row goes to `needs_review` instead of guessing.
 - `parse()` marks a row `needs_review`, with a stated reason, in three cases: unknown sender, unreadable date range, or unclassified leave type.
 - `parse()` marks every other row `parsed`.
-- `source` records `Gmail API + OCR` when the message carries a PDF attachment and `Gmail API` when it does not.
+- `source` records the provider's `name` (`Mock inbox` for `MockInboxProvider`), followed by ` + PDF (not read)` when the message carries a PDF attachment.
 - Every newly written row is also appended to `data/time_off_audit.jsonl` with an ingest timestamp.
 
 ## HOW — Acceptance (= tests)
@@ -43,7 +43,7 @@ Every line in this section is binding.
 - `scripts/ingest_emails.py`
 
 ## Notes & limitations
-- OCR is named in the `source` string but not performed. `has_pdf` is a flag on the mock message, and no attachment is ever read.
+- No OCR runs: `has_pdf` is a flag on the mock message and no attachment is ever read, which `source` now says (` + PDF (not read)`).
 - The CSV is append-only. A row corrected by hand is not reconciled on the next run, because idempotency keys on the message id alone.
 - Decision: the audit log keeps a wall-clock timestamp. The file is git-ignored and excluded from the determinism check.
-- Limitation: `source` names the Gmail API for every message, since only the mock provider exists.
+- Decision 2026-12-13: `source` named the Gmail API and OCR for every row although only the mock provider exists and no attachment is read. It now names the provider, so the dashboard's Source column states where a row really came from.

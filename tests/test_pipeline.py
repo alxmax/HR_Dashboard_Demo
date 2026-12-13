@@ -41,6 +41,14 @@ def test_external_domain_is_not_trusted():
     assert ingest_emails._match_employee("andrei.pop@gmail.com", LOOKUP) is None
 
 
+def test_source_names_the_provider_and_never_claims_ocr():
+    messages = list(ingest_emails.MockInboxProvider().fetch_unread())
+    sources = {m.has_pdf: ingest_emails.parse(m, LOOKUP, "Mock inbox").source for m in messages}
+    assert sources == {False: "Mock inbox", True: "Mock inbox + PDF (not read)"}
+    csv_text = (ROOT / "data" / "time_off.csv").read_text(encoding="utf-8")
+    assert "OCR" not in csv_text and "Gmail" not in csv_text
+
+
 def test_one_reference_date_for_every_stage():
     assert sync_calendar.REFERENCE_TODAY == ingest_hr.REFERENCE_TODAY.date()
 
