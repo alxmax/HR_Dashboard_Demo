@@ -32,7 +32,9 @@ def standardize(model: dict, X: np.ndarray) -> np.ndarray:
 
 def raw_scores(model: dict, Xz: np.ndarray) -> np.ndarray:
     """Anomaly score per row, equal to ``-IsolationForest.score_samples(Xz)``."""
-    X32 = np.asarray(Xz, dtype=np.float32)  # sklearn trees compare float32 inputs
+    # sklearn casts inputs to float32, then compares them with float64 thresholds.
+    # Back to float64 here: NumPy 2 would compare float32 <= float in float32.
+    X32 = np.asarray(Xz, dtype=np.float32).astype(np.float64)
     depths = np.zeros(len(X32))
     for tree in model["trees"]:
         left, right = tree["left"], tree["right"]

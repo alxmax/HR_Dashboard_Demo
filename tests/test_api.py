@@ -37,6 +37,27 @@ def test_numpy_scorer_matches_sklearn():
     assert np.abs(-iso.score_samples(Xz) - got).max() < 1e-9
 
 
+def test_numpy_scorer_matches_sklearn_on_tree_thresholds():
+    """A row exactly on a threshold must take the branch sklearn takes (float64 compare)."""
+    pytest.importorskip("sklearn")
+    from sklearn.ensemble import IsolationForest
+    from sklearn.preprocessing import StandardScaler
+
+    X = np.array([[e[f] for f in FEATURES] for e in EMPLOYEES], dtype=float)
+    iso = IsolationForest(n_estimators=200, contamination=0.2, random_state=42).fit(
+        StandardScaler().fit_transform(X))
+    rows = []
+    for tree in MODEL["trees"][:20]:
+        for f, t, left in zip(tree["feature"], tree["threshold"], tree["left"]):
+            if left != -1:
+                for v in (t, float(np.float32(t))):
+                    row = np.zeros(len(FEATURES))
+                    row[f] = v
+                    rows.append(row)
+    Z = np.array(rows)
+    assert np.abs(-iso.score_samples(Z) - attrition_model.raw_scores(MODEL, Z)).max() < 1e-9
+
+
 @pytest.mark.parametrize("emp", EMPLOYEES, ids=lambda e: e["emp_id"])
 def test_score_matches_pipeline_output(emp):
     expected = next(r for r in ATTRITION["records"] if r["emp_id"] == emp["emp_id"])
