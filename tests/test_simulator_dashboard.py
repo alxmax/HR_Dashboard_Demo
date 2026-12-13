@@ -52,7 +52,7 @@ def test_page_inlines_one_wasm_module_and_stays_under_700_kb():
     assert 'type="module"' not in HTML and "import(" not in HTML
 
 
-@pytest.mark.parametrize("model", ["attrition_model.json", "cluster_model.json"])
+@pytest.mark.parametrize("model", ["attrition_model.json", "team_health_rules.json"])
 def test_inlined_wasm_embeds_the_current_model_files(model):
     digest = hashlib.sha256((ROOT / "data" / model).read_bytes()).hexdigest()
     assert digest.encode("ascii") in base64.b64decode(BLOB[0]), (

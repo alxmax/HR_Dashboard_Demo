@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CRATE = ROOT / "simulator"  # cargo picks rust-toolchain.toml from the working directory
 sys.path.insert(0, str(ROOT / "scripts"))
 import attrition_model  # noqa: E402
+import cluster_team_health  # noqa: E402
 import compute_team_metrics  # noqa: E402
 import ingest_hr  # noqa: E402
 
@@ -27,7 +28,6 @@ pytestmark = pytest.mark.skipif(shutil.which("cargo") is None, reason="Rust tool
 SCENARIOS = ["reference", "healthy", "burnout", "high_turnover"]
 CASES = [("reference", 1, 50), ("healthy", 7, 10), ("burnout", 42, 133), ("high_turnover", 4_000_000_000, 500)]
 ATTRITION = json.loads((ROOT / "data" / "attrition_model.json").read_text(encoding="utf-8"))
-CLUSTER = json.loads((ROOT / "data" / "cluster_model.json").read_text(encoding="utf-8"))
 WASM = CRATE / "target" / "wasm32-unknown-unknown" / "release" / "hr_sim.wasm"
 
 NODE_HARNESS = r"""
@@ -111,11 +111,7 @@ def test_pipeline_code_puts_each_simulated_team_in_the_rust_bucket(case, tmp_pat
         projects=ingest_hr.load_projects(tmp_path / "projects.csv"),
     )
     by_team = compute_team_metrics.build_kpis(tables)["by_team"]
-    mean, scale = np.array(CLUSTER["scaler_mean"]), np.array(CLUSTER["scaler_scale"])
-    centroids = np.array(CLUSTER["centroids"])
     rust = {t["team_id"]: t["cluster"] for t in company["teams"]}
     assert len(by_team) == len(rust)
     for t in by_team:
-        x = np.array([t[f] for f in CLUSTER["features"]])
-        nearest = int(np.argmin(((centroids - (x - mean) / scale) ** 2).sum(axis=1)))
-        assert CLUSTER["names"][nearest] == rust[t["team_id"]], t["team_id"]
+        assert cluster_team_health.team_bucket(t["avg_kpi_attainment"], t["on_track_pct"]) == rust[t["team_id"]], t["team_id"]

@@ -4,10 +4,7 @@
       "cluster": "steady",
       "cluster_headline": "Unblock and accelerate",
       "metrics_used": {
-        "avg_comp_ratio": 1.021,
-        "avg_completion_pct": 51.7,
         "avg_kpi_attainment": 0.667,
-        "avg_perf_score": 4.08,
         "on_track_pct": 0.333
       },
       "recommended_actions": [
@@ -22,10 +19,7 @@
       "cluster": "steady",
       "cluster_headline": "Unblock and accelerate",
       "metrics_used": {
-        "avg_comp_ratio": 1.025,
-        "avg_completion_pct": 60.0,
         "avg_kpi_attainment": 0.728,
-        "avg_perf_score": 3.98,
         "on_track_pct": 0.5
       },
       "recommended_actions": [
@@ -37,55 +31,46 @@
       "team_name": "Data & ML"
     },
     {
-      "cluster": "steady",
-      "cluster_headline": "Unblock and accelerate",
+      "cluster": "at_risk",
+      "cluster_headline": "Intervene now",
       "metrics_used": {
-        "avg_comp_ratio": 1.03,
-        "avg_completion_pct": 55.0,
         "avg_kpi_attainment": 0.626,
-        "avg_perf_score": 4.17,
         "on_track_pct": 0.5
       },
       "recommended_actions": [
-        "Audit blocked projects; reassign owners where appropriate",
-        "Pair with a thriving team for delivery handoff",
-        "Increase mid-cycle KPI check-ins from monthly to biweekly"
+        "Run skip-level 1:1s with every IC this week",
+        "Re-scope at-risk projects with executive sponsor",
+        "Trigger retention review for top-performers"
       ],
       "team_id": "T03",
       "team_name": "Product Discovery"
     },
     {
-      "cluster": "steady",
-      "cluster_headline": "Unblock and accelerate",
+      "cluster": "thriving",
+      "cluster_headline": "Protect and replicate",
       "metrics_used": {
-        "avg_comp_ratio": 0.966,
-        "avg_completion_pct": 87.5,
         "avg_kpi_attainment": 1.011,
-        "avg_perf_score": 3.89,
         "on_track_pct": 1.0
       },
       "recommended_actions": [
-        "Audit blocked projects; reassign owners where appropriate",
-        "Pair with a thriving team for delivery handoff",
-        "Increase mid-cycle KPI check-ins from monthly to biweekly"
+        "Document playbook for cross-team reuse",
+        "Identify retention risks before competitors do",
+        "Promote top contributor as mentor for adjacent teams"
       ],
       "team_id": "T04",
       "team_name": "Customer Success"
     },
     {
-      "cluster": "steady",
-      "cluster_headline": "Unblock and accelerate",
+      "cluster": "at_risk",
+      "cluster_headline": "Intervene now",
       "metrics_used": {
-        "avg_comp_ratio": 1.005,
-        "avg_completion_pct": 60.0,
         "avg_kpi_attainment": 0.4,
-        "avg_perf_score": 3.92,
         "on_track_pct": 0.0
       },
       "recommended_actions": [
-        "Audit blocked projects; reassign owners where appropriate",
-        "Pair with a thriving team for delivery handoff",
-        "Increase mid-cycle KPI check-ins from monthly to biweekly"
+        "Run skip-level 1:1s with every IC this week",
+        "Re-scope at-risk projects with executive sponsor",
+        "Trigger retention review for top-performers"
       ],
       "team_id": "T05",
       "team_name": "Revenue Ops"
@@ -94,10 +79,7 @@
       "cluster": "thriving",
       "cluster_headline": "Protect and replicate",
       "metrics_used": {
-        "avg_comp_ratio": 1.04,
-        "avg_completion_pct": 100.0,
         "avg_kpi_attainment": 1.022,
-        "avg_perf_score": 4.17,
         "on_track_pct": 1.0
       },
       "recommended_actions": [
@@ -112,10 +94,7 @@
       "cluster": "at_risk",
       "cluster_headline": "Intervene now",
       "metrics_used": {
-        "avg_comp_ratio": 1.064,
-        "avg_completion_pct": 10.0,
         "avg_kpi_attainment": 0.12,
-        "avg_perf_score": 4.18,
         "on_track_pct": 0.0
       },
       "recommended_actions": [
@@ -127,19 +106,16 @@
       "team_name": "Finance & Legal"
     },
     {
-      "cluster": "steady",
-      "cluster_headline": "Unblock and accelerate",
+      "cluster": "at_risk",
+      "cluster_headline": "Intervene now",
       "metrics_used": {
-        "avg_comp_ratio": 0.987,
-        "avg_completion_pct": 50.0,
         "avg_kpi_attainment": 0.844,
-        "avg_perf_score": 3.93,
         "on_track_pct": 0.0
       },
       "recommended_actions": [
-        "Audit blocked projects; reassign owners where appropriate",
-        "Pair with a thriving team for delivery handoff",
-        "Increase mid-cycle KPI check-ins from monthly to biweekly"
+        "Run skip-level 1:1s with every IC this week",
+        "Re-scope at-risk projects with executive sponsor",
+        "Trigger retention review for top-performers"
       ],
       "team_id": "T08",
       "team_name": "Marketing & Brand"
@@ -147,20 +123,29 @@
   ],
   "summary": {
     "distribution": {
-      "at_risk": 1,
-      "steady": 6,
-      "thriving": 1
+      "at_risk": 4,
+      "steady": 2,
+      "thriving": 2
     },
     "features": [
-      "avg_perf_score",
       "avg_kpi_attainment",
-      "on_track_pct",
-      "avg_completion_pct",
-      "avg_comp_ratio"
+      "on_track_pct"
     ],
-    "model": "KMeans",
-    "n_clusters": 3,
+    "model": "rules",
     "n_teams": 8,
-    "random_state": 42
+    "rules": {
+      "at_risk": {
+        "below_avg_kpi_attainment": 0.65,
+        "max_on_track_pct": 0.0
+      },
+      "features": [
+        "avg_kpi_attainment",
+        "on_track_pct"
+      ],
+      "thriving": {
+        "min_avg_kpi_attainment": 0.85,
+        "min_on_track_pct": 0.5
+      }
+    }
   }
 }

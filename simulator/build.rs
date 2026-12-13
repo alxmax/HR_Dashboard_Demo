@@ -1,6 +1,6 @@
 // implements: SIM-SCORE-014, SIM-COMPANY-013
 //! Turns the models the pipeline exported (`data/attrition_model.json`,
-//! `data/cluster_model.json`) into Rust constants at build time, so the
+//! `data/team_health_rules.json`) into Rust constants at build time, so the
 //! WebAssembly module carries them with no JSON parser at runtime.
 //! Floats are written with `{:?}`, which round-trips every f64 exactly.
 
@@ -15,13 +15,7 @@ const ATTRITION_FEATURES: [&str; 6] = [
     "promotions_count",
     "training_hours_ytd",
 ];
-const CLUSTER_FEATURES: [&str; 5] = [
-    "avg_perf_score",
-    "avg_kpi_attainment",
-    "on_track_pct",
-    "avg_completion_pct",
-    "avg_comp_ratio",
-];
+const TEAM_RULE_FEATURES: [&str; 2] = ["avg_kpi_attainment", "on_track_pct"];
 
 fn floats(v: &serde_json::Value) -> Vec<f64> {
     v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect()
@@ -97,28 +91,25 @@ fn attrition() -> String {
     )
 }
 
-fn cluster() -> String {
-    let (m, sha) = read_model("cluster_model.json");
-    assert_eq!(strs(&m["features"]), CLUSTER_FEATURES, "cluster feature order changed; update the simulator");
-    let centroids: Vec<String> =
-        m["centroids"].as_array().unwrap().iter().map(|c| format!("[{}]", list(&floats(c)))).collect();
-    let names: Vec<String> = strs(&m["names"]).iter().map(|s| format!("{s:?}")).collect();
+fn team_rules() -> String {
+    let (m, sha) = read_model("team_health_rules.json");
+    assert_eq!(strs(&m["features"]), TEAM_RULE_FEATURES, "team-health features changed; update the simulator");
+    let f = |bucket: &str, key: &str| format!("{:?}", m[bucket][key].as_f64().unwrap());
     format!(
-        "pub const CLUSTER_SHA256: &str = \"{sha}\";\n\
-         pub const CLUSTER_MEAN: [f64; 5] = [{mean}];\n\
-         pub const CLUSTER_SCALE: [f64; 5] = [{scale}];\n\
-         pub const CENTROIDS: [[f64; 5]; {k}] = [{centroids}];\n\
-         pub const CLUSTER_NAMES: [&str; {k}] = [{names}];\n",
-        mean = list(&floats(&m["scaler_mean"])),
-        scale = list(&floats(&m["scaler_scale"])),
-        k = centroids.len(),
-        centroids = centroids.join(","),
-        names = names.join(","),
+        "pub const RULES_SHA256: &str = \"{sha}\";\n\
+         pub const THRIVING_MIN_ATTAINMENT: f64 = {};\n\
+         pub const THRIVING_MIN_ON_TRACK: f64 = {};\n\
+         pub const AT_RISK_BELOW_ATTAINMENT: f64 = {};\n\
+         pub const AT_RISK_MAX_ON_TRACK: f64 = {};\n",
+        f("thriving", "min_avg_kpi_attainment"),
+        f("thriving", "min_on_track_pct"),
+        f("at_risk", "below_avg_kpi_attainment"),
+        f("at_risk", "max_on_track_pct"),
     )
 }
 
 fn main() {
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     fs::write(out.join("model.rs"), attrition()).unwrap();
-    fs::write(out.join("cluster.rs"), cluster()).unwrap();
+    fs::write(out.join("team_rules.rs"), team_rules()).unwrap();
 }

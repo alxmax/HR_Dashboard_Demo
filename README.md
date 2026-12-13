@@ -2,7 +2,7 @@
 
 **[▶ Live demo](https://hr-dashboard-alxmax.vercel.app/dashboard_demo.html)** · [API docs](https://hr-dashboard-alxmax.vercel.app/api/docs) · [Architecture](https://hr-dashboard-alxmax.vercel.app/arhitectura.html) · [Run locally](#run-from-a-clean-checkout) · [![CI](https://github.com/alxmax/HR_Dashboard_Demo/actions/workflows/ci.yml/badge.svg)](https://github.com/alxmax/HR_Dashboard_Demo/actions/workflows/ci.yml)
 
-**HR analytics end to end: a Python ML pipeline (attrition risk, team-health clustering, email intake), a FastAPI + Postgres backend, and a bilingual single-file dashboard that uses both.**
+**HR analytics end to end: a Python ML pipeline (attrition risk, team-health buckets, email intake), a FastAPI + Postgres backend, and a bilingual single-file dashboard that uses both.**
 
 ![Dashboard overview](docs/img/dashboard.png)
 
@@ -13,7 +13,7 @@ Double-click `dashboard_demo.html` to open — no server, no build step. All dat
 
 - **Deterministic pipeline, enforced in CI.** Every model has a fixed `random_state`, every JSON is written with `sort_keys=True`, and CI runs the pipeline twice and fails if the output differs.
 - **Single-file dashboard that works offline and live.** No framework, no bundler. Data is inlined, so it renders instantly and opens by double-click under `file://`; on the live site it also calls the FastAPI backend (badge in the header shows *Live API* or *Offline snapshot*). A CI test fails if the inlined snapshot drifts from the API data.
-- **Unsupervised ML that fits the data.** With no labelled attrition history, IsolationForest flags outliers on six signals (tenure, pay ratio, performance, time since review, promotions, training hours); KMeans groups teams by health.
+- **Unsupervised ML that fits the data.** With no labelled attrition history, IsolationForest flags outliers on six signals (tenure, pay ratio, performance, time since review, promotions, training hours); two fixed thresholds on delivery put each team in a health bucket.
 - **Idempotent email intake.** Rows are keyed by a hash of the message-id, so re-running never duplicates a leave request; the inbox provider is an interface, ready for Gmail or Microsoft Graph.
 - **Built for a non-technical reader.** EN/RO toggle, light/dark theme, a Legend tab with plain-language definitions, and a drill-down behind every number.
 - **AI-agent ready.** An MCP server stub exposes the HR data as resources and tools.
@@ -25,7 +25,7 @@ Double-click `dashboard_demo.html` to open — no server, no build step. All dat
 A people-operations dashboard built as a portfolio piece. It demonstrates:
 
 - A reproducible Python pipeline (pandas + scikit-learn)
-- Two AI modules — **attrition risk** (IsolationForest) and **team-health clustering** (KMeans)
+- Two AI modules — **attrition risk** (IsolationForest) and **team-health buckets** (fixed thresholds on KPI attainment and on-track projects)
 - An **email-automation workflow** — incoming leave requests are parsed and written to a CSV that the dashboard consumes
 - An **Outlook calendar sidebar** — full-month view with meeting integration; teal for training days, gold intensity gradient for busy/light days
 - An **MCP server stub** (`scripts/mcp_server.py`) — exposes 6 HR data resources + 4 query tools following the Model Context Protocol standard (3 action tools are designed, not implemented)
@@ -65,7 +65,7 @@ scripts/ingest_hr.py                  ← parse CSVs + derive columns
         │
         ├─► compute_team_metrics.py   → data/kpis.json
         ├─► score_attrition_risk.py   → data/ai_attrition.json     (IsolationForest)
-        ├─► cluster_team_health.py    → data/ai_recommendations.json (KMeans, k=3)
+        ├─► cluster_team_health.py    → data/ai_recommendations.json (threshold rules)
         ├─► check_compliance.py       → data/compliance.json       (cert expiry + labor-law)
         └─► ingest_emails.py          → data/time_off.csv          (mock inbox → parser → CSV)
         │
@@ -97,7 +97,7 @@ The dashboard's **Inbox & Automation** tab surfaces the resulting state — rece
 
 | Layer | Tech | Hosted on |
 |---|---|---|
-| Data / ML pipeline | Python 3.11 · pandas · scikit-learn (IsolationForest, KMeans) | runs locally and in CI |
+| Data / ML pipeline | Python 3.11 · pandas · scikit-learn (IsolationForest) | runs locally and in CI |
 | Backend API | FastAPI · pydantic · numpy-only model serving · psycopg | Vercel serverless (Frankfurt) |
 | Database | Postgres | Neon (separate production and preview branches) |
 | Frontend | vanilla HTML / CSS / JS (no framework, no build step) | Vercel; static mirror on [GitHub Pages](https://alxmax.github.io/HR_Dashboard_Demo/) (offline snapshot, no backend) |

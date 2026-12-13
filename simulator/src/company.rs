@@ -283,9 +283,6 @@ pub fn generate(scenario: &'static Scenario, seed: u32, headcount: u32) -> Resul
     }
 
     for (t, team) in teams.iter_mut().enumerate() {
-        let members = employees.iter().filter(|e| e.team == t);
-        let perf: Vec<f64> = members.clone().map(|e| e.features[2]).collect();
-        let comp: Vec<f64> = members.map(|e| e.features[1]).collect();
         let stats: Vec<teams::ProjectStat> = projects
             .iter()
             .filter(|p| p.team == t)
@@ -294,12 +291,11 @@ pub fn generate(scenario: &'static Scenario, seed: u32, headcount: u32) -> Resul
                 teams::ProjectStat {
                     // scripts/ingest_hr.py: in progress or completed, and attainment >= 0.85
                     on_track: matches!(p.status, "in_progress" | "completed") && a >= 0.85,
-                    completion_pct: p.completion_pct as f64,
                     kpi_attainment: a,
                 }
             })
             .collect();
-        team.cluster = teams::bucket(&teams::metrics(&perf, &comp, &stats));
+        team.cluster = teams::bucket(&teams::metrics(&stats));
     }
 
     Ok(Company { scenario, seed, employees, teams, projects })

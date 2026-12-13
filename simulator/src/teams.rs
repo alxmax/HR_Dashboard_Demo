@@ -1,12 +1,12 @@
 // implements: SIM-COMPANY-013
-//! Team-health bucket of a simulated team: the five metrics of
-//! scripts/compute_team_metrics.py, standardized with the exported scaler, then
-//! the nearest exported KMeans centroid. KMeans is never refit.
+//! Team-health bucket of a simulated team: two metrics of
+//! scripts/compute_team_metrics.py, rounded as it rounds them, then the rules
+//! scripts/cluster_team_health.py exports to data/team_health_rules.json.
 
 mod model {
-    include!(concat!(env!("OUT_DIR"), "/cluster.rs"));
+    include!(concat!(env!("OUT_DIR"), "/team_rules.rs"));
 }
-pub use model::CLUSTER_SHA256;
+pub use model::RULES_SHA256;
 
 /// Python's `round(x, ndigits)`: round half to even on the exact binary value.
 /// Rust's fixed-precision formatting rounds the same way.
@@ -20,40 +20,30 @@ fn round_np(x: f64, ndigits: i32) -> f64 {
     (x * p).round_ties_even() / p
 }
 
-fn mean(v: &[f64]) -> f64 {
-    v.iter().sum::<f64>() / v.len() as f64
-}
-
 pub struct ProjectStat {
     pub on_track: bool,
-    pub completion_pct: f64,
     pub kpi_attainment: f64,
 }
 
-/// `[avg_perf_score, avg_kpi_attainment, on_track_pct, avg_completion_pct, avg_comp_ratio]`,
-/// rounded as `build_kpis()` rounds them. A team always has at least one project.
-pub fn metrics(perf: &[f64], comp_ratio: &[f64], projects: &[ProjectStat]) -> [f64; 5] {
+/// `[avg_kpi_attainment, on_track_pct]`, rounded as `build_kpis()` rounds them.
+/// A team always has at least one project.
+pub fn metrics(projects: &[ProjectStat]) -> [f64; 2] {
+    let n = projects.len() as f64;
+    let attainment = projects.iter().map(|p| p.kpi_attainment).sum::<f64>() / n;
     let on_track = projects.iter().filter(|p| p.on_track).count() as f64;
-    [
-        round_py(mean(perf), 2),
-        round_py(mean(&projects.iter().map(|p| p.kpi_attainment).collect::<Vec<_>>()), 3),
-        round_np(on_track / projects.len() as f64, 3),
-        round_py(mean(&projects.iter().map(|p| p.completion_pct).collect::<Vec<_>>()), 1),
-        round_py(mean(comp_ratio), 3),
-    ]
+    [round_py(attainment, 3), round_np(on_track / n, 3)]
 }
 
-/// Name of the nearest centroid; the first one wins a tie, as `np.argmin` does.
-pub fn bucket(m: &[f64; 5]) -> &'static str {
-    let z: [f64; 5] = core::array::from_fn(|i| (m[i] - model::CLUSTER_MEAN[i]) / model::CLUSTER_SCALE[i]);
-    let mut best = (f64::INFINITY, 0);
-    for (k, c) in model::CENTROIDS.iter().enumerate() {
-        let d: f64 = (0..5).map(|i| (c[i] - z[i]) * (c[i] - z[i])).sum();
-        if d < best.0 {
-            best = (d, k);
-        }
+/// The bucket `team_bucket()` in scripts/cluster_team_health.py gives.
+pub fn bucket(m: &[f64; 2]) -> &'static str {
+    let [attainment, on_track] = *m;
+    if attainment >= model::THRIVING_MIN_ATTAINMENT && on_track >= model::THRIVING_MIN_ON_TRACK {
+        "thriving"
+    } else if attainment < model::AT_RISK_BELOW_ATTAINMENT || on_track <= model::AT_RISK_MAX_ON_TRACK {
+        "at_risk"
+    } else {
+        "steady"
     }
-    model::CLUSTER_NAMES[best.1]
 }
 
 #[cfg(test)]
@@ -72,9 +62,11 @@ mod tests {
     }
 
     #[test]
-    fn every_bucket_name_is_known() {
-        for n in model::CLUSTER_NAMES {
-            assert!(["thriving", "steady", "at_risk"].contains(&n));
-        }
+    fn rules_put_edge_cases_in_the_expected_bucket() {
+        assert_eq!(bucket(&[0.85, 0.5]), "thriving");
+        assert_eq!(bucket(&[0.849, 1.0]), "steady");
+        assert_eq!(bucket(&[0.9, 0.0]), "at_risk");
+        assert_eq!(bucket(&[0.649, 0.5]), "at_risk");
+        assert_eq!(bucket(&[0.65, 0.333]), "steady");
     }
 }

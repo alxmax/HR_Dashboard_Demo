@@ -52,7 +52,7 @@ RESOURCES = [
         "uri": "hr://teams",
         "name": "Team roster + health cluster",
         "mime_type": "application/json",
-        "description": "Per-team metrics + KMeans cluster assignment (thriving / steady / at_risk).",
+        "description": "Per-team bucket from fixed thresholds (thriving / steady / at_risk) and its recommended actions.",
         "path": "data/ai_recommendations.json",
     },
     {

@@ -25,7 +25,7 @@ Every line in this section is binding.
 - Names come from a fixed synthetic list in the crate; no name belongs to a real employee.
 - The same `(scenario, seed, headcount)` produces byte-identical output, serialized as JSON with sorted keys, in two runs, in the native and the wasm32 builds, and in Chrome and Firefox. The random number generator is a named, pinned algorithm implemented in the crate.
 - Simulated employees are scored by SIM-SCORE-014.
-- Each simulated team is assigned the bucket of the nearest centroid exported by the pipeline (PIPE-CLUSTER-004), after standardizing with the exported scaler; KMeans is never refit.
+- Each simulated team is assigned the bucket of the team-health rules exported by the pipeline (PIPE-CLUSTER-004), applied to its two metrics rounded as `build_kpis()` rounds them.
 
 ## HOW — Acceptance (= tests)
 - AC-1: Given each scenario over seeds 1 to 5 at headcount 50, when the adverse-only risks are computed, then `healthy` has at most 4 `high` and `burnout` more than 4 `high` in every seed, `high_turnover`'s mean risk exceeds the `reference` mean for the same seed by at least 0.08, and the gap between the `healthy` and `burnout` mean risk exceeds twice the larger seed-to-seed standard deviation.
@@ -45,7 +45,7 @@ Every line in this section is binding.
 ## Notes & limitations
 - Measured, seeds 1 to 5 at headcount 50 (high count, mean risk): `reference` 0 to 1, 0.30 to 0.33; `healthy` 0, 0.24 to 0.26; `burnout` 11 to 16, 0.57 to 0.59; `high_turnover` 1 to 3, 0.41 to 0.44.
 - Decision (2026-12-13): `high_turnover` is judged on mean risk, not on `high` counts. The exported IsolationForest weights tenure, pay and promotions weakly (each scores at most 0.30 alone, even 3 SD adverse), so a turnover profile reads mostly `medium`. It shifts tenure, comp ratio and promotions down, review gaps up and training down; performance is left alone so it does not copy `burnout`.
-- Decision (2026-12-13): simulated teams use the pipeline's cluster model unchanged, so they rarely or never land in `at_risk` (see the limitation in PIPE-CLUSTER-004). Fixing the clustering is a separate change because it also changes the base company's buckets.
+- Decision (2026-12-13): simulated teams use the pipeline's team-health rules unchanged. The first version used the KMeans centroids, under which simulated teams almost never landed in `at_risk`; the rules replaced KMeans (see PIPE-CLUSTER-004).
 - The normal draws are the sum of 12 uniforms minus 6, so every draw uses exact arithmetic and the native and wasm32 builds agree bit for bit.
 - The `burnout` scenario expresses itself through review gaps, training and performance, because `hours_worked_ytd` is not a model feature.
 - Out of scope here, to be specified separately: adding single employees, simulated incoming emails and simulated reports.

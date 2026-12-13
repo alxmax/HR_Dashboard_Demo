@@ -1,8 +1,10 @@
-"""Team-health clusterer — KMeans on aggregated team metrics.
+"""Team-health buckets — fixed rules on delivery metrics.
 
-Groups teams into 3 health buckets (``thriving`` / ``steady`` / ``at_risk``)
-and emits a recommended next action per cluster. Deterministic via fixed
-``random_state`` + ``n_init``.
+Puts each team in one of three buckets (``thriving`` / ``steady`` /
+``at_risk``) from its KPI attainment and the share of its projects on track,
+and emits a recommended next action per bucket. The rules are plain thresholds
+an HR reader can check by hand; they are exported to data/team_health_rules.json
+so the company simulator applies the same ones in the browser.
 """
 # implements: PIPE-CLUSTER-004
 from __future__ import annotations
@@ -10,21 +12,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import numpy as np
-from sklearn.cluster import KMeans
-from sklearn.preprocessing import StandardScaler
-
 from compute_team_metrics import build_kpis
 
-CLUSTER_FEATURES = [
-    "avg_perf_score",
-    "avg_kpi_attainment",
-    "on_track_pct",
-    "avg_completion_pct",
-    "avg_comp_ratio",
-]
-RANDOM_STATE = 42
-N_CLUSTERS = 3
+RULES = {
+    "features": ["avg_kpi_attainment", "on_track_pct"],
+    # thriving: delivers its KPIs and at least half of its projects are on track
+    "thriving": {"min_avg_kpi_attainment": 0.85, "min_on_track_pct": 0.5},
+    # at_risk: KPI attainment under 65 %, or no project on track
+    "at_risk": {"below_avg_kpi_attainment": 0.65, "max_on_track_pct": 0.0},
+}
 
 
 CLUSTER_PLAYBOOK = {
@@ -58,79 +54,45 @@ CLUSTER_PLAYBOOK = {
 }
 
 
-def _name_clusters(centroids: np.ndarray) -> list[str]:
-    """Map cluster indices to labels by mean centroid magnitude."""
-    means = centroids.mean(axis=1)
-    order = np.argsort(-means)
-    names = [""] * len(means)
-    names[order[0]] = "thriving"
-    names[order[-1]] = "at_risk"
-    for idx in order[1:-1]:
-        names[idx] = "steady"
-    return names
+def team_bucket(avg_kpi_attainment: float, on_track_pct: float) -> str:
+    """The bucket of one team, from the rounded metrics build_kpis() reports."""
+    t, r = RULES["thriving"], RULES["at_risk"]
+    if avg_kpi_attainment >= t["min_avg_kpi_attainment"] and on_track_pct >= t["min_on_track_pct"]:
+        return "thriving"
+    if avg_kpi_attainment < r["below_avg_kpi_attainment"] or on_track_pct <= r["max_on_track_pct"]:
+        return "at_risk"
+    return "steady"
 
 
 def build_recommendations() -> dict:
-    return _build()[0]
-
-
-def _build() -> tuple[dict, dict]:
-    """The recommendations payload, and the fitted model for data/cluster_model.json."""
-    kpis = build_kpis()
-    teams = kpis["by_team"]
-
-    X = np.array(
-        [[t[col] for col in CLUSTER_FEATURES] for t in teams], dtype=float
-    )
-    scaler = StandardScaler()
-    Xz = scaler.fit_transform(X)
-
-    km = KMeans(
-        n_clusters=N_CLUSTERS,
-        random_state=RANDOM_STATE,
-        n_init=10,
-    )
-    labels = km.fit_predict(Xz)
-    cluster_names = _name_clusters(km.cluster_centers_)
-
+    teams = build_kpis()["by_team"]
     records = []
-    for team, label_idx in zip(teams, labels):
-        cluster_name = cluster_names[label_idx]
-        play = CLUSTER_PLAYBOOK[cluster_name]
+    for team in teams:
+        name = team_bucket(team["avg_kpi_attainment"], team["on_track_pct"])
+        play = CLUSTER_PLAYBOOK[name]
         records.append(
             {
                 "team_id": team["team_id"],
                 "team_name": team["team_name"],
-                "cluster": cluster_name,
+                "cluster": name,
                 "cluster_headline": play["headline"],
                 "recommended_actions": play["actions"],
-                "metrics_used": {col: team[col] for col in CLUSTER_FEATURES},
+                "metrics_used": {col: team[col] for col in RULES["features"]},
             }
         )
 
     records.sort(key=lambda r: r["team_id"])
     summary = {
         "n_teams": len(records),
-        "model": "KMeans",
-        "n_clusters": N_CLUSTERS,
-        "features": CLUSTER_FEATURES,
-        "random_state": RANDOM_STATE,
+        "model": "rules",
+        "rules": RULES,
+        "features": RULES["features"],
         "distribution": {
             name: sum(1 for r in records if r["cluster"] == name)
             for name in ("thriving", "steady", "at_risk")
         },
     }
-    # Scaler and named centroids, so a new team can be bucketed by its nearest
-    # centroid without refitting (the company simulator does this in the browser).
-    model = {
-        "features": CLUSTER_FEATURES,
-        "random_state": RANDOM_STATE,
-        "scaler_mean": scaler.mean_.tolist(),
-        "scaler_scale": scaler.scale_.tolist(),
-        "centroids": km.cluster_centers_.tolist(),
-        "names": cluster_names,
-    }
-    return {"summary": summary, "records": records}, model
+    return {"summary": summary, "records": records}
 
 
 def main(out_path: Path | None = None) -> dict:
@@ -138,12 +100,12 @@ def main(out_path: Path | None = None) -> dict:
         out_path
         or Path(__file__).resolve().parents[1] / "data" / "ai_recommendations.json"
     )
-    payload, model = _build()
+    payload = build_recommendations()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False, sort_keys=True)
-    with out_path.with_name("cluster_model.json").open("w", encoding="utf-8") as f:
-        json.dump(model, f, sort_keys=True)
+    with out_path.with_name("team_health_rules.json").open("w", encoding="utf-8") as f:
+        json.dump(RULES, f, sort_keys=True)
     dist = payload["summary"]["distribution"]
     print(
         f"[cluster_team_health] wrote {out_path.name}: "

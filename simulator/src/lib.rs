@@ -53,8 +53,8 @@ mod wasm {
     }
 
     #[no_mangle]
-    pub extern "C" fn cluster_sha256_ptr() -> *const u8 {
-        crate::teams::CLUSTER_SHA256.as_ptr()
+    pub extern "C" fn team_rules_sha256_ptr() -> *const u8 {
+        crate::teams::RULES_SHA256.as_ptr()
     }
 
     /// Generates a company; scenario is an index into company::SCENARIOS.
