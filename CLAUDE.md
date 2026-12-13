@@ -49,7 +49,7 @@ sample_data/*.csv  →  scripts/*.py  →  data/*.json + data/time_off.csv  → 
 
 ### Internationalization
 
-`window.LANG` ∈ `{en, ro}`, persisted to `localStorage`. Default is `en`. The toggle button is in the top-right corner.
+`window.LANG` ∈ `{en, ro}`, persisted to `localStorage`. Default is `en`. The toggle button is at the bottom of the left navigation rail.
 
 Translations live in a single `I18N` object at the top of the `<script>` block.
 
@@ -131,7 +131,7 @@ In the `I18N` object: add the key to both `en` and `ro` blocks. Then either:
 
 ### Sidebar (always visible)
 
-Renders `Snapshot` (top-line stats), a full-month **Outlook calendar** widget, and `Suggestions` (3 AI-insight cards). All hard-coded; not part of any render function.
+Renders `Snapshot` (top-line stats, recomputed from the shown company by `renderSidebarSnapshot`) and a full-month **Outlook calendar** widget (`renderCalendar`).
 
 The calendar widget is driven by three JS constants:
 - `CALENDAR_DAYS` — 14-day window with `iso_date`, `intensity`, `primary_category`

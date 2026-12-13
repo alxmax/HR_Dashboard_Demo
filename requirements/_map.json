@@ -1067,7 +1067,7 @@
       "members": [
         {
           "role": "implements",
-          "loc": "dashboard_demo.html:757"
+          "loc": "dashboard_demo.html:665"
         },
         {
           "role": "generated-from",
