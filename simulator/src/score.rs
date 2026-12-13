@@ -24,6 +24,16 @@ fn average_path_length(n: usize) -> f64 {
     }
 }
 
+/// Mean of feature `i` in the reference company (the exported scaler).
+pub fn reference_mean(i: usize) -> f64 {
+    model::SCALER_MEAN[i]
+}
+
+/// Standard deviation of feature `i` in the reference company.
+pub fn reference_scale(i: usize) -> f64 {
+    model::SCALER_SCALE[i]
+}
+
 pub fn standardize(x: &[f64; 6]) -> [f64; 6] {
     core::array::from_fn(|i| (x[i] - model::SCALER_MEAN[i]) / model::SCALER_SCALE[i])
 }
@@ -66,6 +76,12 @@ pub fn label(score: f64) -> &'static str {
 /// Sets every favourable deviation to 0, the reference mean, so only adverse ones count.
 pub fn adverse_only(z: &[f64; 6]) -> [f64; 6] {
     core::array::from_fn(|i| if z[i] * ADVERSE_SIGN[i] > 0.0 { z[i] } else { 0.0 })
+}
+
+/// Risk of a simulated employee from raw features: adverse deviations only,
+/// normalized against the reference company.
+pub fn adverse_risk(x: &[f64; 6]) -> f64 {
+    normalize(raw_score(&adverse_only(&standardize(x))))
 }
 
 #[cfg(test)]

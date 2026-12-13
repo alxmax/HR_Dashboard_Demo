@@ -3,7 +3,7 @@ generated: 2026-12-13
 engine: 2026-12-04.1
 nodes: 17
 edges: 18
-design pass-rate: 81% (17/21 source files without a design candidate)
+design pass-rate: 76% (22/29 source files without a design candidate)
 ---
 
 # Requirement Map
@@ -90,6 +90,8 @@ graph LR
   PIPE_CLUSTER_004["Team-health clustering - three buckets with a recommended next action<br><small>PIPE-CLUSTER-004</small>"]
   f_scripts_cluster_team_health_py_7["scripts/cluster_team_health.py:7"]
   PIPE_CLUSTER_004 -->|implements| f_scripts_cluster_team_health_py_7
+  f_tests_test_company_generator_py_8["tests/test_company_generator.py:8"]
+  PIPE_CLUSTER_004 -->|tested-by| f_tests_test_company_generator_py_8
   f_tests_test_pipeline_py_1["tests/test_pipeline.py:1"]
   PIPE_CLUSTER_004 -->|tested-by| f_tests_test_pipeline_py_1
   PIPE_COMPLIANCE_005["Certification compliance and overtime exposure<br><small>PIPE-COMPLIANCE-005</small>"]
@@ -120,6 +122,24 @@ graph LR
   SIM_COMPANY_013["Company simulator - generate a fictional company from a scenario and a seed<br><small>SIM-COMPANY-013</small>"]
   f_docs_architecture_overview_html_4["docs/architecture-overview.html:4"]
   SIM_COMPANY_013 -->|generated-from| f_docs_architecture_overview_html_4
+  f_simulator_build_rs_1["simulator/build.rs:1"]
+  SIM_COMPANY_013 -->|implements| f_simulator_build_rs_1
+  f_simulator_src_company_rs_1["simulator/src/company.rs:1"]
+  SIM_COMPANY_013 -->|implements| f_simulator_src_company_rs_1
+  f_simulator_src_date_rs_1["simulator/src/date.rs:1"]
+  SIM_COMPANY_013 -->|implements| f_simulator_src_date_rs_1
+  f_simulator_src_json_rs_1["simulator/src/json.rs:1"]
+  SIM_COMPANY_013 -->|implements| f_simulator_src_json_rs_1
+  f_simulator_src_lib_rs_1["simulator/src/lib.rs:1"]
+  SIM_COMPANY_013 -->|implements| f_simulator_src_lib_rs_1
+  f_simulator_src_rng_rs_1["simulator/src/rng.rs:1"]
+  SIM_COMPANY_013 -->|implements| f_simulator_src_rng_rs_1
+  f_simulator_src_teams_rs_1["simulator/src/teams.rs:1"]
+  SIM_COMPANY_013 -->|implements| f_simulator_src_teams_rs_1
+  f_simulator_src_bin_generate_rs_1["simulator/src/bin/generate.rs:1"]
+  SIM_COMPANY_013 -->|implements| f_simulator_src_bin_generate_rs_1
+  f_tests_test_company_generator_py_8["tests/test_company_generator.py:8"]
+  SIM_COMPANY_013 -->|tested-by| f_tests_test_company_generator_py_8
   SIM_DASHBOARD_015["Simulator in the dashboard - one data path, isolated from the live API<br><small>SIM-DASHBOARD-015</small>"]
   style SIM_DASHBOARD_015 fill:#eee,stroke:#bbb,color:#888
   SIM_SCORE_014["Simulator risk score - the attrition model ported to Rust, adverse deviations only<br><small>SIM-SCORE-014</small>"]
@@ -131,6 +151,8 @@ graph LR
   SIM_SCORE_014 -->|implements| f_simulator_src_score_rs_1
   f_simulator_src_bin_score_rs_1["simulator/src/bin/score.rs:1"]
   SIM_SCORE_014 -->|implements| f_simulator_src_bin_score_rs_1
+  f_tests_test_company_generator_py_8["tests/test_company_generator.py:8"]
+  SIM_SCORE_014 -->|tested-by| f_tests_test_company_generator_py_8
   f_tests_test_rust_parity_py_7["tests/test_rust_parity.py:7"]
   SIM_SCORE_014 -->|tested-by| f_tests_test_rust_parity_py_7
   SYS_HR_INSIGHT_001["HR sees who needs attention and who is away, in one place<br><small>SYS-HR-INSIGHT-001</small>"]
@@ -162,11 +184,9 @@ _Requirements needing attention: red = unimplemented (confirmed, no code); orang
 
 ```mermaid
 graph LR
-  subgraph sg_SIM["SIM"]
-    SIM_COMPANY_013["Company simulator - generate a fictional company from a scenario and a seed<br><small>SIM-COMPANY-013</small><br>unreviewed"]
+  subgraph sg_misc["misc"]
     SIM_DASHBOARD_015["Simulator in the dashboard - one data path, isolated from the live API<br><small>SIM-DASHBOARD-015</small><br>unreviewed"]
   end
-  style SIM_COMPANY_013 fill:#fff3cd,stroke:#a66,color:#630
   style SIM_DASHBOARD_015 fill:#fff3cd,stroke:#a66,color:#630
 ```
 
@@ -174,5 +194,4 @@ graph LR
 
 | ID | status | members | dependents | risks | recommendation |
 | --- | --- | --- | --- | --- | --- |
-| SIM-COMPANY-013 | draft | 1 | 1 | unreviewed | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. |
 | SIM-DASHBOARD-015 | draft | 0 | 0 | unreviewed | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. |

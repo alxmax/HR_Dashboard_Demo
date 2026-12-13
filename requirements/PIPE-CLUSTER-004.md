@@ -40,4 +40,5 @@ Every line in this section is binding.
 - The playbook text is static per bucket, so two teams in the same bucket receive identical advice regardless of which metric put them there.
 - Decision: the five standardized metrics weigh equally when naming the buckets.
 - Decision: `at_risk` names the weakest of the three clusters relative to the others, not an absolute verdict, so it is never empty.
+- Limitation (measured 2026-12-13): with 8 teams, `at_risk` is a single team (T07: attainment 0.12, completion 10%) that also has the highest comp ratio and a high performance average. Comp ratio and performance vary little between teams (standard deviation 0.029 and 0.116), so after standardizing they weigh as much as delivery. A team with weak delivery and low performance therefore lands nearer `steady` than `at_risk`; simulated companies (SIM-COMPANY-013) show this most.
 - Out of scope: KMeans needs at least three teams. The demo has eight; a smaller organisation raises.

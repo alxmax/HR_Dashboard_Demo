@@ -1,18 +1,26 @@
-// implements: SIM-SCORE-014
-//! Turns `data/attrition_model.json` into Rust constants at build time, so the
-//! WebAssembly module carries the model with no JSON parser at runtime.
+// implements: SIM-SCORE-014, SIM-COMPANY-013
+//! Turns the models the pipeline exported (`data/attrition_model.json`,
+//! `data/cluster_model.json`) into Rust constants at build time, so the
+//! WebAssembly module carries them with no JSON parser at runtime.
 //! Floats are written with `{:?}`, which round-trips every f64 exactly.
 
 use sha2::{Digest, Sha256};
 use std::{env, fmt::Write as _, fs, path::PathBuf};
 
-const FEATURES: [&str; 6] = [
+const ATTRITION_FEATURES: [&str; 6] = [
     "tenure_years",
     "comp_ratio",
     "perf_score",
     "days_since_review",
     "promotions_count",
     "training_hours_ytd",
+];
+const CLUSTER_FEATURES: [&str; 5] = [
+    "avg_perf_score",
+    "avg_kpi_attainment",
+    "on_track_pct",
+    "avg_completion_pct",
+    "avg_comp_ratio",
 ];
 
 fn floats(v: &serde_json::Value) -> Vec<f64> {
@@ -21,19 +29,31 @@ fn floats(v: &serde_json::Value) -> Vec<f64> {
 fn ints(v: &serde_json::Value) -> Vec<i64> {
     v.as_array().unwrap().iter().map(|x| x.as_i64().unwrap()).collect()
 }
+fn strs(v: &serde_json::Value) -> Vec<&str> {
+    v.as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect()
+}
+fn list(v: &[f64]) -> String {
+    v.iter().map(|x| format!("{x:?}")).collect::<Vec<_>>().join(",")
+}
+fn join<T: ToString>(v: &[T]) -> String {
+    v.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")
+}
 
-fn main() {
-    let path = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("../data/attrition_model.json");
+/// Reads one exported model and returns it with the sha256 of its bytes.
+fn read_model(name: &str) -> (serde_json::Value, String) {
+    let path = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("../data").join(name);
     println!("cargo:rerun-if-changed={}", path.display());
-    let bytes = fs::read(&path).expect("data/attrition_model.json: run scripts/build_people_analytics.py first");
+    let bytes = fs::read(&path).unwrap_or_else(|_| panic!("data/{name}: run scripts/build_people_analytics.py first"));
     let sha = Sha256::digest(&bytes).iter().fold(String::new(), |mut s, b| {
         let _ = write!(s, "{b:02x}");
         s
     });
-    let m: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    (serde_json::from_slice(&bytes).unwrap(), sha)
+}
 
-    let names: Vec<&str> = m["features"].as_array().unwrap().iter().map(|f| f.as_str().unwrap()).collect();
-    assert_eq!(names, FEATURES, "feature order in the export changed; update the simulator");
+fn attrition() -> String {
+    let (m, sha) = read_model("attrition_model.json");
+    assert_eq!(strs(&m["features"]), ATTRITION_FEATURES, "attrition feature order changed; update the simulator");
 
     let (mut feature, mut left, mut right, mut threshold, mut leaf_path, mut start) =
         (vec![], vec![], vec![], vec![], vec![], vec![0usize]);
@@ -48,12 +68,8 @@ fn main() {
         leaf_path.extend(floats(&tree["leaf_path"]));
         start.push(feature.len());
     }
-
-    let list = |v: &[f64]| v.iter().map(|x| format!("{x:?}")).collect::<Vec<_>>().join(",");
-    let ilist = |v: &[i64]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",");
-    let ulist = |v: &[usize]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",");
     let n = feature.len();
-    let out = format!(
+    format!(
         "pub const MODEL_SHA256: &str = \"{sha}\";\n\
          pub const MAX_SAMPLES: usize = {ms};\n\
          pub const RAW_MIN: f64 = {rmin:?};\n\
@@ -72,13 +88,37 @@ fn main() {
         mean = list(&floats(&m["scaler_mean"])),
         scale = list(&floats(&m["scaler_scale"])),
         nt = start.len(),
-        start = ulist(&start),
-        feature = ilist(&feature),
-        left = ilist(&left),
-        right = ilist(&right),
+        start = join(&start),
+        feature = join(&feature),
+        left = join(&left),
+        right = join(&right),
         threshold = list(&threshold),
         leaf = list(&leaf_path),
-    );
-    fs::write(PathBuf::from(env::var("OUT_DIR").unwrap()).join("model.rs"), out).unwrap();
+    )
 }
 
+fn cluster() -> String {
+    let (m, sha) = read_model("cluster_model.json");
+    assert_eq!(strs(&m["features"]), CLUSTER_FEATURES, "cluster feature order changed; update the simulator");
+    let centroids: Vec<String> =
+        m["centroids"].as_array().unwrap().iter().map(|c| format!("[{}]", list(&floats(c)))).collect();
+    let names: Vec<String> = strs(&m["names"]).iter().map(|s| format!("{s:?}")).collect();
+    format!(
+        "pub const CLUSTER_SHA256: &str = \"{sha}\";\n\
+         pub const CLUSTER_MEAN: [f64; 5] = [{mean}];\n\
+         pub const CLUSTER_SCALE: [f64; 5] = [{scale}];\n\
+         pub const CENTROIDS: [[f64; 5]; {k}] = [{centroids}];\n\
+         pub const CLUSTER_NAMES: [&str; {k}] = [{names}];\n",
+        mean = list(&floats(&m["scaler_mean"])),
+        scale = list(&floats(&m["scaler_scale"])),
+        k = centroids.len(),
+        centroids = centroids.join(","),
+        names = names.join(","),
+    )
+}
+
+fn main() {
+    let out = PathBuf::from(env::var("OUT_DIR").unwrap());
+    fs::write(out.join("model.rs"), attrition()).unwrap();
+    fs::write(out.join("cluster.rs"), cluster()).unwrap();
+}
