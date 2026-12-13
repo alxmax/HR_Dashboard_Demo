@@ -2,14 +2,15 @@
 
 Wires an email inbox (Gmail / Outlook / IMAP) into the HR pipeline:
 
-1. Poll the inbox via API (mock provider in this demo)
+1. Read unread messages from a provider (a mock of 10 messages in this demo)
 2. For each message: extract sender, type (medical / vacation / training /
-   personal), and date range using regex + optional OCR on PDF attachments
+   personal), and date range from the subject and body with regex; a PDF
+   attachment is flagged in ``source`` but not read (no OCR)
 3. Match sender to an employee in ``sample_data/employees.csv``
 4. Append a row to ``data/time_off.csv`` with full audit trail
 5. Flag messages we couldn't auto-match for HR review
 
-Designed to run on a 5-minute cron. Idempotent: rows are keyed by
+Runs once per pipeline build (no scheduler ships). Idempotent: rows are keyed by
 ``intake_id`` (message-id hash) so re-runs never double-ingest.
 
 The provider abstraction (``InboxProvider`` protocol) keeps the parser
@@ -81,6 +82,8 @@ class ParsedLeave:
 
 
 class InboxProvider(Protocol):
+    name: str  # written to each row's `source`, so the CSV says where a request came from
+
     def fetch_unread(self, *, since: datetime | None = None) -> Iterable[InboxMessage]: ...
 
 
@@ -91,6 +94,8 @@ class MockInboxProvider:
     Graph ``/me/messages`` endpoint (Outlook) and yields ``InboxMessage``
     instances. The parser below doesn't care which.
     """
+
+    name = "Mock inbox"
 
     def fetch_unread(self, *, since: datetime | None = None) -> Iterable[InboxMessage]:
         for sample in _MOCK_MESSAGES:
@@ -253,12 +258,13 @@ def _match_employee(sender: str, lookup: dict[str, dict]) -> dict | None:
     return next(iter(matches.values())) if len(matches) == 1 else None
 
 
-def parse(msg: InboxMessage, emp_lookup: dict[str, dict]) -> ParsedLeave:
+def parse(msg: InboxMessage, emp_lookup: dict[str, dict], source_name: str = MockInboxProvider.name) -> ParsedLeave:
     text = f"{msg.subject}\n{msg.body}"
     leave_type = _classify_type(text)
     d_from, d_to = _extract_dates(text)
     emp = _match_employee(msg.sender, emp_lookup)
-    source = "Gmail API + OCR" if msg.has_pdf else "Gmail API"
+    # Attachments are flagged, never read: no OCR runs.
+    source = f"{source_name} + PDF (not read)" if msg.has_pdf else source_name
 
     review_note: str | None = None
     status = "parsed"
@@ -335,7 +341,7 @@ def append_rows(rows: Iterable[ParsedLeave]) -> tuple[int, int]:
 def main(provider: InboxProvider | None = None) -> None:
     provider = provider or MockInboxProvider()
     emp_lookup = _build_employee_lookup()
-    rows = [parse(m, emp_lookup) for m in provider.fetch_unread()]
+    rows = [parse(m, emp_lookup, provider.name) for m in provider.fetch_unread()]
     new_count, dup_count = append_rows(rows)
     n_review = sum(1 for r in rows if r.status == "needs_review")
     print(

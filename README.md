@@ -87,7 +87,7 @@ Two runs from a clean state produce byte-identical output. Fixed `random_state` 
 `scripts/ingest_emails.py` demonstrates an inbox → CSV pipeline ready to swap in a real provider:
 
 - `InboxProvider` protocol — `MockInboxProvider` for the demo; replace with Gmail API or Microsoft Graph in production
-- Regex + OCR-aware parser for leave types and date ranges
+- Regex parser for leave types and date ranges; PDF attachments are flagged, not read (no OCR)
 - Romanian + English keyword classification (medical / vacation / training / personal)
 - Append-only CSV with full JSON audit log in `data/time_off_audit.jsonl`
 - Idempotent: re-running the pipeline never duplicates rows (keyed on a sha1 of the message-id)
