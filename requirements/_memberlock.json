@@ -19,7 +19,7 @@
       "scripts/sync_calendar.py": "96e70335111bdd7ec8214e01ba5376d01c3a6d74d2748c9cee59b4126a73ab8b"
     },
     "PIPE-CLUSTER-004": {
-      "scripts/cluster_team_health.py": "f1ef21c594488289f266d255b824c905d9a20dc061c7ca51e5ea9287ff9ac4d5"
+      "scripts/cluster_team_health.py": "721ce68e82489758de09bf79bf69d5df70c0ae3d3e92beae4076bd5aaaf1e3fa"
     },
     "PIPE-COMPLIANCE-005": {
       "scripts/check_compliance.py": "858494412cdce912d3c5883d65ec153cf4c23b7fda070203fca9c1b52ede8ff7"
@@ -34,13 +34,19 @@
       "scripts/build_people_analytics.py": "050f1d30447dd032139afd3c101b6f8a59b8205cdf5b5667bc5a4c9f3f56b307"
     },
     "PIPE-TEAM-METRICS-002": {
-      "scripts/compute_team_metrics.py": "80c20678d8ff5221b0156cad7a6d1e11e512efc0766b4082c2bf3935ef050c15"
+      "scripts/compute_team_metrics.py": "18ce690cabdd02188406659afc691d903fb6f5bc81022ee72bf847276c5c80e6"
+    },
+    "SIM-COMPANY-013": {
+      "simulator/src/bin/generate.rs": "1dcc605bf460889d53ca1083f12e261d40e62f5f3a699ce26f84b06f3e55986e",
+      "simulator/src/company.rs": "d5030228951bc69fe053449f7f3314682ad8a5b742b61bc26f1725c8832a3eba",
+      "simulator/src/date.rs": "3885febf1a487b76378d796873e11d8879133963f51058fcb4ab0f05beff18cb",
+      "simulator/src/json.rs": "019efa1cf9a58be889d3b9504f7e8b4fbc646da18b3f29982f68fdbdaf2ce207",
+      "simulator/src/rng.rs": "ee07657793065f07d6810268ed77b3a67c8c9a425a220e8415fe8b32c23e322e",
+      "simulator/src/teams.rs": "2e3f6975e9de450f1e3c024fc72fdaebd4127463a6c5e58290d9a42bcba5bd07"
     },
     "SIM-SCORE-014": {
-      "simulator/build.rs": "85f6b826dd4fc6bc48042d71e679c5b0a664228624342cce3a7522eb26be2bf3",
       "simulator/src/bin/score.rs": "68648a0124863326bfd887e2bcea1f7ea09bfcf3fd362c0c7623bcb70d4cba31",
-      "simulator/src/lib.rs": "2622d6a938ea32c246f6017a9d726f99d250392c8c2cbfdc1f2737e7aa0a9f1d",
-      "simulator/src/score.rs": "839393c8946cc375ffa83b26105dc8a1e2d5725db658ab7e189869b7191f7390"
+      "simulator/src/score.rs": "4b912e4e3d307ea53e48e20557f1e60762cebed055169e911f7429b52c75c581"
     }
   }
 }

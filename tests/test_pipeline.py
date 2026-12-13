@@ -76,6 +76,20 @@ def test_every_team_gets_one_stable_bucket_with_its_playbook():
         assert r["recommended_actions"] == cluster_team_health.CLUSTER_PLAYBOOK[r["cluster"]]["actions"]
 
 
+def test_nearest_exported_centroid_reproduces_every_bucket():
+    """PIPE-CLUSTER-004 AC-5: the export buckets a team without refitting."""
+    import numpy as np
+
+    payload, model = cluster_team_health._build()
+    by_team = {t["team_id"]: t for t in compute_team_metrics.build_kpis()["by_team"]}
+    mean, scale = np.array(model["scaler_mean"]), np.array(model["scaler_scale"])
+    centroids = np.array(model["centroids"])
+    for r in payload["records"]:
+        x = np.array([by_team[r["team_id"]][f] for f in model["features"]])
+        nearest = int(np.argmin(((centroids - (x - mean) / scale) ** 2).sum(axis=1)))
+        assert model["names"][nearest] == r["cluster"]
+
+
 def test_kpis_have_one_row_per_team():
     kpis = compute_team_metrics.build_kpis()
     teams = pd.read_csv(ROOT / "sample_data" / "teams.csv")

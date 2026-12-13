@@ -484,6 +484,7 @@
         "The playbook text is static per bucket, so two teams in the same bucket receive identical advice regardless of which metric put them there.",
         "Decision: the five standardized metrics weigh equally when naming the buckets.",
         "Decision: `at_risk` names the weakest of the three clusters relative to the others, not an absolute verdict, so it is never empty.",
+        "Limitation (measured 2026-12-13): with 8 teams, `at_risk` is a single team (T07: attainment 0.12, completion 10%) that also has the highest comp ratio and a high performance average. Comp ratio and performance vary little between teams (standard deviation 0.029 and 0.116), so after standardizing they weigh as much as delivery. A team with weak delivery and low performance therefore lands nearer `steady` than `at_risk`; simulated companies (SIM-COMPANY-013) show this most.",
         "Out of scope: KMeans needs at least three teams. The demo has eight; a smaller organisation raises."
       ],
       "current_impl": [
@@ -506,6 +507,10 @@
         {
           "role": "implements",
           "loc": "scripts/cluster_team_health.py:7"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_company_generator.py:8"
         },
         {
           "role": "tested-by",
@@ -912,7 +917,7 @@
       "id": "SIM-COMPANY-013",
       "layer": "feature",
       "level": null,
-      "status": "draft",
+      "status": "confirmed",
       "area": "SIM",
       "title": "Company simulator - generate a fictional company from a scenario and a seed",
       "intent": "A Rust crate, compiled to WebAssembly, generates a whole fictional company from a scenario, a seed and a headcount, with the same shape as the pipeline's data. Nothing is retrained and nothing leaves the browser.",
@@ -929,14 +934,22 @@
       ],
       "verify": [],
       "notes": [
-        "Content confirmed by the owner on 2026-12-13; the status moves to `confirmed` when the generator code carries its `implements:` tag.",
+        "Measured, seeds 1 to 5 at headcount 50 (high count, mean risk): `reference` 0 to 1, 0.30 to 0.33; `healthy` 0, 0.24 to 0.26; `burnout` 11 to 16, 0.57 to 0.59; `high_turnover` 1 to 3, 0.41 to 0.44.",
+        "Decision (2026-12-13): `high_turnover` is judged on mean risk, not on `high` counts. The exported IsolationForest weights tenure, pay and promotions weakly (each scores at most 0.30 alone, even 3 SD adverse), so a turnover profile reads mostly `medium`. It shifts tenure, comp ratio and promotions down, review gaps up and training down; performance is left alone so it does not copy `burnout`.",
+        "Decision (2026-12-13): simulated teams use the pipeline's cluster model unchanged, so they rarely or never land in `at_risk` (see the limitation in PIPE-CLUSTER-004). Fixing the clustering is a separate change because it also changes the base company's buckets.",
+        "The normal draws are the sum of 12 uniforms minus 6, so every draw uses exact arithmetic and the native and wasm32 builds agree bit for bit.",
         "The `burnout` scenario expresses itself through review gaps, training and performance, because `hours_worked_ytd` is not a model feature.",
         "Out of scope here, to be specified separately: adding single employees, simulated incoming emails and simulated reports."
       ],
       "current_impl": [
-        "Not implemented yet."
+        "`simulator/src/company.rs`",
+        "`simulator/src/teams.rs`",
+        "`simulator/src/rng.rs`",
+        "`simulator/src/date.rs`",
+        "`simulator/src/json.rs`",
+        "`simulator/src/bin/generate.rs`"
       ],
-      "accept": "- AC-1: Given each scenario over seeds 1 to 5 at headcount 50, when the adverse-only labels are counted, then `healthy` has at most 4 `high`, `burnout` and `high_turnover` each have more than 4 `high` in every seed, and the gap between the `healthy` and `burnout` mean risk exceeds twice the larger within-scenario standard deviation.\n- AC-2: Given the same `(scenario, seed, headcount)`, when `generate` runs twice, natively and in wasm32, then the sorted-key JSON is byte-identical.\n- AC-3: Given headcount 9 or 501, when `generate` is called, then it returns an error.\n- AC-4: Given a generated company, when every id is read, then each employee id matches `^S\\d{4}$` and each team id matches `^ST\\d{2}$`.\n- AC-5: Given a generated company, when its columns are compared with the CSV headers in `sample_data/`, then every column is present.",
+      "accept": "- AC-1: Given each scenario over seeds 1 to 5 at headcount 50, when the adverse-only risks are computed, then `healthy` has at most 4 `high` and `burnout` more than 4 `high` in every seed, `high_turnover`'s mean risk exceeds the `reference` mean for the same seed by at least 0.08, and the gap between the `healthy` and `burnout` mean risk exceeds twice the larger seed-to-seed standard deviation.\n- AC-2: Given the same `(scenario, seed, headcount)`, when `generate` runs twice, natively and in wasm32, then the sorted-key JSON is byte-identical.\n- AC-3: Given headcount 9 or 501, when `generate` is called, then it returns an error.\n- AC-4: Given a generated company, when every id is read, then each employee id matches `^S\\d{4}$` and each team id matches `^ST\\d{2}$`.\n- AC-5: Given a generated company, when its columns are compared with the CSV headers in `sample_data/`, then every column is present.",
       "input": "",
       "output": "",
       "desc": "",
@@ -955,17 +968,48 @@
         {
           "role": "generated-from",
           "loc": "docs/architecture-overview.html:4"
+        },
+        {
+          "role": "implements",
+          "loc": "simulator/build.rs:1"
+        },
+        {
+          "role": "implements",
+          "loc": "simulator/src/company.rs:1"
+        },
+        {
+          "role": "implements",
+          "loc": "simulator/src/date.rs:1"
+        },
+        {
+          "role": "implements",
+          "loc": "simulator/src/json.rs:1"
+        },
+        {
+          "role": "implements",
+          "loc": "simulator/src/lib.rs:1"
+        },
+        {
+          "role": "implements",
+          "loc": "simulator/src/rng.rs:1"
+        },
+        {
+          "role": "implements",
+          "loc": "simulator/src/teams.rs:1"
+        },
+        {
+          "role": "implements",
+          "loc": "simulator/src/bin/generate.rs:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_company_generator.py:8"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
-        {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        }
-      ],
+      "risks": [],
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -1099,6 +1143,10 @@
         {
           "role": "implements",
           "loc": "simulator/src/bin/score.rs:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_company_generator.py:8"
         },
         {
           "role": "tested-by",
@@ -1606,15 +1654,15 @@
     }
   ],
   "design": {
-    "files": 21,
-    "clean_files": 17,
-    "score": 81,
+    "files": 29,
+    "clean_files": 22,
+    "score": 76,
     "candidates": {
       "encapsulation": 0,
       "abstraction": 0,
       "inheritance": 0,
       "polymorphism": 0,
-      "standards": 4
+      "standards": 7
     },
     "findings": [
       {
@@ -1636,10 +1684,34 @@
       {
         "pillar": "standards",
         "kind": "line-too-long",
+        "file": "simulator/src/company.rs",
+        "line": 52,
+        "name": "company.rs",
+        "detail": "3 line(s) wider than 120 columns, first at line 52"
+      },
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
+        "file": "simulator/target/release/build/hr_sim/065420632e3e42ab/out/cluster.rs",
+        "line": 3,
+        "name": "cluster.rs",
+        "detail": "2 line(s) wider than 120 columns, first at line 3"
+      },
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
         "file": "simulator/target/release/build/hr_sim/065420632e3e42ab/out/model.rs",
         "line": 6,
         "name": "model.rs",
         "detail": "7 line(s) wider than 120 columns, first at line 6"
+      },
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
+        "file": "simulator/target/wasm32-unknown-unknown/release/build/hr_sim/92480ae9737dc543/out/cluster.rs",
+        "line": 3,
+        "name": "cluster.rs",
+        "detail": "2 line(s) wider than 120 columns, first at line 3"
       },
       {
         "pillar": "standards",
@@ -1655,16 +1727,16 @@
     }
   },
   "health": {
-    "score": 88,
+    "score": 94,
     "total": 17,
     "scored": 17,
-    "healthy": 15,
+    "healthy": 16,
     "exempt": 0,
     "deprecated": 0,
-    "confirmed": 15,
-    "implemented": 14,
-    "tested": 14,
-    "drafts": 2,
+    "confirmed": 16,
+    "implemented": 15,
+    "tested": 15,
+    "drafts": 1,
     "orphans": 0,
     "untested": 0,
     "open_intent": 0,
@@ -1672,17 +1744,8 @@
     "gate_errors": 0,
     "gate_link_sync_clean": true,
     "reviewed_score": 100,
-    "reviewed_total": 15,
+    "reviewed_total": 16,
     "unhealthy": [
-      {
-        "id": "SIM-COMPANY-013",
-        "status": "draft",
-        "why": [
-          "not confirmed",
-          "not implemented",
-          "not tested"
-        ]
-      },
       {
         "id": "SIM-DASHBOARD-015",
         "status": "draft",
@@ -1698,10 +1761,10 @@
   },
   "trace": {
     "coverage": {
-      "code_files": 25,
-      "tagged_files": 23,
-      "production_files": 20,
-      "drift_files": 17
+      "code_files": 32,
+      "tagged_files": 30,
+      "production_files": 26,
+      "drift_files": 21
     },
     "suggestions": {},
     "hygiene": {

@@ -71,13 +71,19 @@ def _name_clusters(centroids: np.ndarray) -> list[str]:
 
 
 def build_recommendations() -> dict:
+    return _build()[0]
+
+
+def _build() -> tuple[dict, dict]:
+    """The recommendations payload, and the fitted model for data/cluster_model.json."""
     kpis = build_kpis()
     teams = kpis["by_team"]
 
     X = np.array(
         [[t[col] for col in CLUSTER_FEATURES] for t in teams], dtype=float
     )
-    Xz = StandardScaler().fit_transform(X)
+    scaler = StandardScaler()
+    Xz = scaler.fit_transform(X)
 
     km = KMeans(
         n_clusters=N_CLUSTERS,
@@ -114,7 +120,17 @@ def build_recommendations() -> dict:
             for name in ("thriving", "steady", "at_risk")
         },
     }
-    return {"summary": summary, "records": records}
+    # Scaler and named centroids, so a new team can be bucketed by its nearest
+    # centroid without refitting (the company simulator does this in the browser).
+    model = {
+        "features": CLUSTER_FEATURES,
+        "random_state": RANDOM_STATE,
+        "scaler_mean": scaler.mean_.tolist(),
+        "scaler_scale": scaler.scale_.tolist(),
+        "centroids": km.cluster_centers_.tolist(),
+        "names": cluster_names,
+    }
+    return {"summary": summary, "records": records}, model
 
 
 def main(out_path: Path | None = None) -> dict:
@@ -122,10 +138,12 @@ def main(out_path: Path | None = None) -> dict:
         out_path
         or Path(__file__).resolve().parents[1] / "data" / "ai_recommendations.json"
     )
-    payload = build_recommendations()
+    payload, model = _build()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False, sort_keys=True)
+    with out_path.with_name("cluster_model.json").open("w", encoding="utf-8") as f:
+        json.dump(model, f, sort_keys=True)
     dist = payload["summary"]["distribution"]
     print(
         f"[cluster_team_health] wrote {out_path.name}: "
