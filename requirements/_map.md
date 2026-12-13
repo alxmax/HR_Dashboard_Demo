@@ -143,6 +143,8 @@ graph LR
   SIM_DASHBOARD_015["Simulator in the dashboard - one data path, isolated from the live API<br><small>SIM-DASHBOARD-015</small>"]
   f_dashboard_demo_html_968["dashboard_demo.html:968"]
   SIM_DASHBOARD_015 -->|implements| f_dashboard_demo_html_968
+  f_docs_architecture_overview_html_4["docs/architecture-overview.html:4"]
+  SIM_DASHBOARD_015 -->|generated-from| f_docs_architecture_overview_html_4
   f_scripts_embed_wasm_py_10["scripts/embed_wasm.py:10"]
   SIM_DASHBOARD_015 -->|implements| f_scripts_embed_wasm_py_10
   f_simulator_src_lib_rs_1["simulator/src/lib.rs:1"]
