@@ -1,6 +1,6 @@
 ---
 id: SIM-DASHBOARD-015
-status: draft
+status: confirmed
 layer: feature
 owner: alxmax
 satisfies: [SYS-HR-INSIGHT-001]
@@ -34,8 +34,13 @@ Every line in this section is binding.
 - AC-5: Given the page with no visitor interaction, when `tests/test_dashboard_drift.py` runs, then it passes unchanged.
 
 ## WHERE — Current implementation
-- Not implemented yet.
+- `dashboard_demo.html`: `setSnapshot()` (SNAPSHOT section), the COMPANY SIMULATOR section, the API lockout in `renderLeavePanel` / `renderScorePanel`, and the inlined module in `simWasmBase64()`.
+- `scripts/embed_wasm.py`: builds `simulator/` for wasm32 and writes or checks the inlined base64.
+- `simulator/src/lib.rs`: the `adverse_z_x` and `*_sha256_ptr` exports the page and the tests read.
 
 ## Notes & limitations
-- Content confirmed by the owner on 2026-12-13; the status moves to `confirmed` when the dashboard code carries its `implements:` tag.
-- Measured: the wasm32 module with the model embedded is 271 KB, about 361 KB as base64, so the 700 KB ceiling leaves room for the generator.
+- Content confirmed by the owner on 2026-12-13; implemented on 2026-12-13.
+- Measured: the wasm32 module with the attrition and cluster models and the generator is 356 KB, 475 KB as base64; the page is 638 KB.
+- Bench status is not simulated (the pipeline has no bench computation; `BENCH_BY_EMP` is inline data), so in simulated mode the Bench panel shows dashes and says so.
+- Deriving every aggregate from the rows changed one base-company number: the Retention panel and the sidebar's attrition watch now count 6 high-risk rows (they showed a hard-coded 4 that disagreed with the KPI card and the drill-down list). The inline risk labels themselves differ from `data/ai_attrition.json` on 27 of 50 rows; resyncing them is a separate change.
+- The module is rebuilt with `python scripts/embed_wasm.py`; `simulator/.cargo/config.toml` remaps source paths so a Windows and a Linux build are byte-identical.

@@ -3,7 +3,7 @@ generated: 2026-12-13
 engine: 2026-12-04.1
 nodes: 17
 edges: 18
-design pass-rate: 76% (22/29 source files without a design candidate)
+design pass-rate: 69% (22/32 source files without a design candidate)
 ---
 
 # Requirement Map
@@ -141,7 +141,14 @@ graph LR
   f_tests_test_company_generator_py_8["tests/test_company_generator.py:8"]
   SIM_COMPANY_013 -->|tested-by| f_tests_test_company_generator_py_8
   SIM_DASHBOARD_015["Simulator in the dashboard - one data path, isolated from the live API<br><small>SIM-DASHBOARD-015</small>"]
-  style SIM_DASHBOARD_015 fill:#eee,stroke:#bbb,color:#888
+  f_dashboard_demo_html_968["dashboard_demo.html:968"]
+  SIM_DASHBOARD_015 -->|implements| f_dashboard_demo_html_968
+  f_scripts_embed_wasm_py_10["scripts/embed_wasm.py:10"]
+  SIM_DASHBOARD_015 -->|implements| f_scripts_embed_wasm_py_10
+  f_simulator_src_lib_rs_1["simulator/src/lib.rs:1"]
+  SIM_DASHBOARD_015 -->|implements| f_simulator_src_lib_rs_1
+  f_tests_test_simulator_dashboard_py_13["tests/test_simulator_dashboard.py:13"]
+  SIM_DASHBOARD_015 -->|tested-by| f_tests_test_simulator_dashboard_py_13
   SIM_SCORE_014["Simulator risk score - the attrition model ported to Rust, adverse deviations only<br><small>SIM-SCORE-014</small>"]
   f_simulator_build_rs_1["simulator/build.rs:1"]
   SIM_SCORE_014 -->|implements| f_simulator_build_rs_1
@@ -184,14 +191,5 @@ _Requirements needing attention: red = unimplemented (confirmed, no code); orang
 
 ```mermaid
 graph LR
-  subgraph sg_misc["misc"]
-    SIM_DASHBOARD_015["Simulator in the dashboard - one data path, isolated from the live API<br><small>SIM-DASHBOARD-015</small><br>unreviewed"]
-  end
-  style SIM_DASHBOARD_015 fill:#fff3cd,stroke:#a66,color:#630
+  ok["No risk signals detected"]
 ```
-
-### Risk Table
-
-| ID | status | members | dependents | risks | recommendation |
-| --- | --- | --- | --- | --- | --- |
-| SIM-DASHBOARD-015 | draft | 0 | 0 | unreviewed | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. |
