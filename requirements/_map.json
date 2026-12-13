@@ -1067,7 +1067,7 @@
       "members": [
         {
           "role": "implements",
-          "loc": "dashboard_demo.html:968"
+          "loc": "dashboard_demo.html:757"
         },
         {
           "role": "generated-from",
@@ -1802,7 +1802,7 @@
   },
   "trace": {
     "coverage": {
-      "code_files": 35,
+      "code_files": 36,
       "tagged_files": 32,
       "production_files": 28,
       "drift_files": 22
