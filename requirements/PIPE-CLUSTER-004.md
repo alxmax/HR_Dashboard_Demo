@@ -24,12 +24,14 @@ Every line in this section is binding.
 - Each record repeats the five metrics used, so a reader can see why the team landed in its bucket.
 - Records are sorted by `team_id`, and `summary` reports the bucket distribution, model name, feature list and seed.
 - `main()` writes `data/ai_recommendations.json` with `sort_keys=True`.
+- The fitted scaler (mean and scale) and the three named centroids are exported to `data/cluster_model.json` with `sort_keys=True`, so a team can be assigned to the nearest centroid without refitting (SIM-COMPANY-013).
 
 ## HOW — Acceptance (= tests)
 - AC-1: Given the sample teams, when `build_recommendations()` runs twice, then every team receives the same bucket in both runs.
 - AC-2: Given the output records, when each `cluster` value is checked, then it is one of `thriving`, `steady` or `at_risk`.
 - AC-3: Given the output payload, when the distribution is summed, then it equals `n_teams`.
 - AC-4: Given any record, when its `recommended_actions` are compared to `CLUSTER_PLAYBOOK`, then they match the entry for that record bucket.
+- AC-5: Given the exported cluster model and the sample teams, when each team is assigned to its nearest exported centroid, then it receives the same bucket as `build_recommendations()`.
 
 ## WHERE — Current implementation
 - `scripts/cluster_team_health.py`

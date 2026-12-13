@@ -12,7 +12,7 @@
       "scripts/mcp_server.py": "7f4c7ceee7caf520a6dca01a331381560553bc784cb9047da157d3f2f5bb967a"
     },
     "PIPE-ATTRITION-003": {
-      "scripts/attrition_model.py": "8343f86d403d43ac32d0856ff4d85bc515d99c80d4b759ab12ecd978f56c249e",
+      "scripts/attrition_model.py": "657401628b7d3c8fb42cba5e44771d1c5208783a32d559bcdb8becf29ac9688b",
       "scripts/score_attrition_risk.py": "82cb77e7c0627e04d52f17051d068b257c83a9491c8998d7495e56131fe1a187"
     },
     "PIPE-CALENDAR-007": {
@@ -35,6 +35,12 @@
     },
     "PIPE-TEAM-METRICS-002": {
       "scripts/compute_team_metrics.py": "80c20678d8ff5221b0156cad7a6d1e11e512efc0766b4082c2bf3935ef050c15"
+    },
+    "SIM-SCORE-014": {
+      "simulator/build.rs": "85f6b826dd4fc6bc48042d71e679c5b0a664228624342cce3a7522eb26be2bf3",
+      "simulator/src/bin/score.rs": "68648a0124863326bfd887e2bcea1f7ea09bfcf3fd362c0c7623bcb70d4cba31",
+      "simulator/src/lib.rs": "2622d6a938ea32c246f6017a9d726f99d250392c8c2cbfdc1f2737e7aa0a9f1d",
+      "simulator/src/score.rs": "839393c8946cc375ffa83b26105dc8a1e2d5725db658ab7e189869b7191f7390"
     }
   }
 }

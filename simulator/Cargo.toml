@@ -1,0 +1,20 @@
+[package]
+name = "hr_sim"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Company simulator and attrition scorer for the HR dashboard, built to WebAssembly"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[build-dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
