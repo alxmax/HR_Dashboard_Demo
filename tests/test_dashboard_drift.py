@@ -41,3 +41,22 @@ def test_dashboard_fetches_only_same_origin_api():
     assert targets and all(t.startswith("/api/") for t in targets)
     assert HTML.count("fetch(") == 1 and "fetch(path" in HTML
     assert "./data/" not in HTML
+
+
+RISK_ROW = re.compile(r'\{id:"(E\d+)",[^\n]*?risk:"(\w+)",score:([\d.]+),signals:\[([^\]]*)\]\}')
+SIGNAL = re.compile(r'\{feature:"(\w+)",z:(-?[\d.]+)\}')
+ATTRITION = {r["emp_id"]: r for r in json.loads((ROOT / "data" / "ai_attrition.json").read_text(encoding="utf-8"))["records"]}
+
+
+def test_inline_risk_matches_the_pipeline():
+    """Label, score and top signals in the page equal data/ai_attrition.json, which /api/score reproduces."""
+    rows = RISK_ROW.findall(HTML)
+    assert {r[0] for r in rows} == set(ATTRITION)
+    mismatches = []
+    for emp_id, label, score, signals in rows:
+        rec = ATTRITION[emp_id]
+        got = (label, float(score), [(f, float(z)) for f, z in SIGNAL.findall(signals)])
+        expected = (rec["risk_label"], rec["risk_score"], [(s["feature"], s["z"]) for s in rec["top_signals"]])
+        if got != expected:
+            mismatches.append((emp_id, got, expected))
+    assert mismatches == []
