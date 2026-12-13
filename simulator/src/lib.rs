@@ -1,4 +1,4 @@
-// implements: SIM-SCORE-014, SIM-COMPANY-013
+// implements: SIM-SCORE-014, SIM-COMPANY-013, SIM-DASHBOARD-015
 //! Company simulator for the HR dashboard. Compiled to WebAssembly and inlined
 //! into `dashboard_demo.html`; see requirements/SIM-*.md.
 
@@ -36,6 +36,25 @@ mod wasm {
     #[no_mangle]
     pub extern "C" fn adverse_risk_x(x0: f64, x1: f64, x2: f64, x3: f64, x4: f64, x5: f64) -> f64 {
         score::adverse_risk(&[x0, x1, x2, x3, x4, x5])
+    }
+
+    /// Adverse deviation of feature i, in standard deviations (0 when favourable).
+    /// The dashboard lists the largest ones as an employee's top signals.
+    #[no_mangle]
+    pub extern "C" fn adverse_z_x(x0: f64, x1: f64, x2: f64, x3: f64, x4: f64, x5: f64, i: u32) -> f64 {
+        score::adverse_only(&score::standardize(&[x0, x1, x2, x3, x4, x5])).get(i as usize).copied().unwrap_or(0.0)
+    }
+
+    /// Addresses of the sha256 hex digests of the embedded model files. Exporting
+    /// them keeps the digests in the module, where a test compares them with data/.
+    #[no_mangle]
+    pub extern "C" fn model_sha256_ptr() -> *const u8 {
+        score::MODEL_SHA256.as_ptr()
+    }
+
+    #[no_mangle]
+    pub extern "C" fn cluster_sha256_ptr() -> *const u8 {
+        crate::teams::CLUSTER_SHA256.as_ptr()
     }
 
     /// Generates a company; scenario is an index into company::SCENARIOS.

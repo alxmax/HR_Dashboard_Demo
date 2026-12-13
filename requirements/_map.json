@@ -1026,7 +1026,7 @@
       "id": "SIM-DASHBOARD-015",
       "layer": "feature",
       "level": null,
-      "status": "draft",
+      "status": "confirmed",
       "area": "SIM",
       "title": "Simulator in the dashboard - one data path, isolated from the live API",
       "intent": "The dashboard renders a simulated company through the same function it uses for the pipeline snapshot, says clearly when the data is simulated, and keeps the live API out of simulated mode. Opening the page from disk still works.",
@@ -1042,11 +1042,16 @@
       ],
       "verify": [],
       "notes": [
-        "Content confirmed by the owner on 2026-12-13; the status moves to `confirmed` when the dashboard code carries its `implements:` tag.",
-        "Measured: the wasm32 module with the model embedded is 271 KB, about 361 KB as base64, so the 700 KB ceiling leaves room for the generator."
+        "Content confirmed by the owner on 2026-12-13; implemented on 2026-12-13.",
+        "Measured: the wasm32 module with the attrition and cluster models and the generator is 356 KB, 475 KB as base64; the page is 638 KB.",
+        "Bench status is not simulated (the pipeline has no bench computation; `BENCH_BY_EMP` is inline data), so in simulated mode the Bench panel shows dashes and says so.",
+        "Deriving every aggregate from the rows changed one base-company number: the Retention panel and the sidebar's attrition watch now count 6 high-risk rows (they showed a hard-coded 4 that disagreed with the KPI card and the drill-down list). The inline risk labels themselves differ from `data/ai_attrition.json` on 27 of 50 rows; resyncing them is a separate change.",
+        "The module is rebuilt with `python scripts/embed_wasm.py`; `simulator/.cargo/config.toml` remaps source paths so a Windows and a Linux build are byte-identical."
       ],
       "current_impl": [
-        "Not implemented yet."
+        "`dashboard_demo.html`: `setSnapshot()` (SNAPSHOT section), the COMPANY SIMULATOR section, the API lockout in `renderLeavePanel` / `renderScorePanel`, and the inlined module in `simWasmBase64()`.",
+        "`scripts/embed_wasm.py`: builds `simulator/` for wasm32 and writes or checks the inlined base64.",
+        "`simulator/src/lib.rs`: the `adverse_z_x` and `*_sha256_ptr` exports the page and the tests read."
       ],
       "accept": "- AC-1: Given the dashboard served over http with a generated company shown, when the visitor uses every control, then no `/api/*` request carries a simulated id and no POST is sent.\n- AC-2: Given `WebAssembly` undefined, when the page loads from disk, then every tab renders from the inlined data, the Generate control is disabled, and the console shows no error.\n- AC-3: Given a generated company, when each KPI on Overview is read, then it equals the value recomputed from the simulated employees, and the headcount equals the number of rows.\n- AC-4: Given the committed crate, when CI rebuilds the wasm, then its base64 equals the inlined blob, and a changed `data/attrition_model.json` fails the embedded-hash check.\n- AC-5: Given the page with no visitor interaction, when `tests/test_dashboard_drift.py` runs, then it passes unchanged.",
       "input": "",
@@ -1060,16 +1065,28 @@
         "SYS-HR-INSIGHT-001"
       ],
       "satisfied_by": [],
-      "members": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "dashboard_demo.html:968"
+        },
+        {
+          "role": "implements",
+          "loc": "scripts/embed_wasm.py:10"
+        },
+        {
+          "role": "implements",
+          "loc": "simulator/src/lib.rs:1"
+        },
+        {
+          "role": "tested-by",
+          "loc": "tests/test_simulator_dashboard.py:13"
+        }
+      ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
-      "risks": [
-        {
-          "signal": "unreviewed",
-          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
-        }
-      ],
+      "risks": [],
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -1654,15 +1671,15 @@
     }
   ],
   "design": {
-    "files": 29,
+    "files": 32,
     "clean_files": 22,
-    "score": 76,
+    "score": 69,
     "candidates": {
-      "encapsulation": 0,
+      "encapsulation": 1,
       "abstraction": 0,
       "inheritance": 0,
       "polymorphism": 0,
-      "standards": 7
+      "standards": 9
     },
     "findings": [
       {
@@ -1690,6 +1707,14 @@
         "detail": "3 line(s) wider than 120 columns, first at line 52"
       },
       {
+        "pillar": "encapsulation",
+        "kind": "data-clump",
+        "file": "simulator/src/lib.rs",
+        "line": 31,
+        "name": "raw_score_x",
+        "detail": "x0, x1, x2, x3, x4, x5 travel together through 3 functions: adverse_risk_x, adverse_z_x, raw_score_x"
+      },
+      {
         "pillar": "standards",
         "kind": "line-too-long",
         "file": "simulator/target/release/build/hr_sim/065420632e3e42ab/out/cluster.rs",
@@ -1701,6 +1726,22 @@
         "pillar": "standards",
         "kind": "line-too-long",
         "file": "simulator/target/release/build/hr_sim/065420632e3e42ab/out/model.rs",
+        "line": 6,
+        "name": "model.rs",
+        "detail": "7 line(s) wider than 120 columns, first at line 6"
+      },
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
+        "file": "simulator/target/wasm32-unknown-unknown/release/build/hr_sim/69a59c3e9f6e6d9e/out/cluster.rs",
+        "line": 3,
+        "name": "cluster.rs",
+        "detail": "2 line(s) wider than 120 columns, first at line 3"
+      },
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
+        "file": "simulator/target/wasm32-unknown-unknown/release/build/hr_sim/69a59c3e9f6e6d9e/out/model.rs",
         "line": 6,
         "name": "model.rs",
         "detail": "7 line(s) wider than 120 columns, first at line 6"
@@ -1723,48 +1764,37 @@
       }
     ],
     "advice": {
+      "data-clump": "the same parameters travel through several functions: make them one object with those functions as methods",
       "line-too-long": "lines wider than the limit hide their tail in every diff and side-by-side view: wrap them"
     }
   },
   "health": {
-    "score": 94,
+    "score": 100,
     "total": 17,
     "scored": 17,
-    "healthy": 16,
+    "healthy": 17,
     "exempt": 0,
     "deprecated": 0,
-    "confirmed": 16,
-    "implemented": 15,
-    "tested": 15,
-    "drafts": 1,
+    "confirmed": 17,
+    "implemented": 16,
+    "tested": 16,
+    "drafts": 0,
     "orphans": 0,
     "untested": 0,
     "open_intent": 0,
     "drift": 0,
     "gate_errors": 0,
     "gate_link_sync_clean": true,
-    "reviewed_score": 100,
-    "reviewed_total": 16,
-    "unhealthy": [
-      {
-        "id": "SIM-DASHBOARD-015",
-        "status": "draft",
-        "why": [
-          "not confirmed",
-          "not implemented",
-          "not tested"
-        ]
-      }
-    ],
+    "unhealthy": [],
     "exempt_ids": [],
     "gate_error_lines": []
   },
   "trace": {
     "coverage": {
-      "code_files": 32,
-      "tagged_files": 30,
-      "production_files": 26,
-      "drift_files": 21
+      "code_files": 35,
+      "tagged_files": 32,
+      "production_files": 28,
+      "drift_files": 22
     },
     "suggestions": {},
     "hygiene": {

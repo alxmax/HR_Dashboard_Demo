@@ -8,7 +8,7 @@ on:
 jobs:
   pipeline:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:17
@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -r scripts/requirements.txt -r requirements.txt pytest httpx
+      - run: pip install -r scripts/requirements.txt -r requirements.txt pytest httpx playwright==1.60.0
       - name: Build pipeline (run 1)
         run: python scripts/build_people_analytics.py
       - run: cp -r data /tmp/run1
@@ -35,9 +35,12 @@ jobs:
       - name: Rust simulator unit tests (toolchain pinned in simulator/rust-toolchain.toml)
         working-directory: simulator
         run: cargo test --release --lib
+      - name: Inlined simulator wasm equals the build
+        run: python scripts/embed_wasm.py --check
       - name: API tests (with Postgres)
         env:
           TEST_DATABASE_URL: "host=localhost user=postgres password=ci-only dbname=test"
+          REQUIRE_BROWSER: "1"  # the runner's Google Chrome; fail rather than skip the dashboard tests
         run: python -m pytest -q tests -rs
       - name: Secret scan (database URLs with credentials, Neon passwords)
         run: |

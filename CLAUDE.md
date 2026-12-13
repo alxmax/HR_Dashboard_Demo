@@ -45,7 +45,7 @@ sample_data/*.csv  →  scripts/*.py  →  data/*.json + data/time_off.csv  → 
 - **No `fetch()` for local files in the dashboard.** Same reason as above.
 - **Same-origin `/api/*` calls are the one exception**, and only through the `api()` helper in the `LIVE API` section of `dashboard_demo.html`: the page renders from the inlined constants first, calls the API only over http(s) on the Vercel deployment (never under `file://` or on GitHub Pages), times out after 3 s, and inserts API data with `textContent`. `tests/test_dashboard_drift.py` fails if the inlined snapshot and `data/*.json` drift apart or if any other fetch target appears.
 - **No external JS dependencies.** Google Fonts are the only external resource, with mono-font fallbacks.
-- **One build step is allowed: the company simulator's WebAssembly** (SIM-SCORE-014, SIM-DASHBOARD-015). The Rust crate compiles to `wasm32-unknown-unknown` with the toolchain pinned in `rust-toolchain.toml`; the output is committed and inlined into `dashboard_demo.html` as base64, instantiated from bytes in the classic script. Opening the page never needs the build, and CI fails if the inlined blob differs from the build output.
+- **One build step is allowed: the company simulator's WebAssembly** (SIM-SCORE-014, SIM-DASHBOARD-015). The Rust crate compiles to `wasm32-unknown-unknown` with the toolchain pinned in `rust-toolchain.toml`; the output is committed and inlined into `dashboard_demo.html` as base64, instantiated from bytes in the classic script. Opening the page never needs the build. After changing `simulator/` or the exported models, run `python scripts/embed_wasm.py`; CI runs it with `--check` and fails if the inlined blob differs from the build output.
 
 ### Internationalization
 

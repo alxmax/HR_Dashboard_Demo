@@ -1,0 +1,3 @@
+# Same panic-location paths on Windows and Linux, so CI can compare the wasm byte for byte.
+[target.wasm32-unknown-unknown]
+rustflags = ["--remap-path-prefix=src\\=src/"]
