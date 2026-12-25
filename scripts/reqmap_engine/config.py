@@ -158,12 +158,6 @@ LINT_QUESTION_CONTEXT_LABELS = ["Context"]
 LINT_QUESTION_RECOMMENDED_MARKS = ["(recommended)"]
 LINT_QUESTION_SOURCE_LABELS = ["Recommendation source"]
 LINT_QUESTION_DEFER_WORDS = ["decide", "decides", "to be decided"]
-# implements: REQ-AUDITRUN-1107 - an audit's decision bands (ADR-0076). They are
-# copied into the plan when it is written, so changing them later moves nothing.
-AUDIT_BANDS = {"precision_lower_bound": 0.5, "findings_per_10": 1,
-               "stop_after": 20}
-# a rate built on fewer cases than this is printed and not judged
-AUDIT_MIN_POSITIVES = 5
 # implements: ARCH-CUSTOMTRACE-077 - a repository's own trace convention (ADR-0077):
 # extra tag forms, test-file globs, requirements kept as text or HTML
 TRACE_TAGS = []
@@ -196,6 +190,12 @@ CLARIFY_HEDGES = [
     "quickly", "fast", "slow", "soon", "as needed", "if necessary",
     "where possible", "and/or", "etc.", "and so on", "optimal",
     "best-effort", "gracefully",
+    # lint's vague words, so a draft and a confirmed text are read alike
+    # ("various" sizes, and asks nothing: ADR-0078)
+    "etc", "adequate", "adequately", "sufficient", "sufficiently",
+    "robustly", "flexible", "scalable", "performant", "quick", "easy",
+    "easily", "simple", "seamless", "seamlessly", "promptly", "timely",
+    "periodically", "regularly", "frequently", "eventually", "shortly",
 ]
 # a case naming any of these exercises a failure path
 CLARIFY_FAILURE_WORDS = [
@@ -285,7 +285,7 @@ CONFIG_KEYS = ("MAP_PROFILE", "MAP_LOCALES", "LINT_AC_MIN", "LINT_AC_MAX", "LINT
                "DESIGN_PREFIX_GROUP", "DESIGN_SHARED_METHODS",
                "DESIGN_ISINSTANCE_CHAIN",
                "DESIGN_BRANCH_CHAIN", "DESIGN_FILE_MAX_LINES", "DESIGN_FILE_SPLIT_LINES",
-               "DESIGN_LINE_MAX", "AUDIT_BANDS", "AUDIT_MIN_POSITIVES",
+               "DESIGN_LINE_MAX",
                "TRACE_TAGS", "TEST_FILE_PATTERNS", "REQUIREMENT_SOURCES",
                "DESIGN_RULES", "BUG_SOURCES", "BUG_COLUMNS", "BUG_SKIP_SECTIONS", "MAP_LANGUAGE",
                "BUG_REGISTER", "BUG_REGISTER_COLUMNS", "BUG_FIX_TRAILERS")
@@ -299,11 +299,11 @@ CONFIG_ENUMS = {"MAP_PROFILE": ("full", "compact"), "DRIFT_SEVERITY": ("warn", "
 
 # Keys a released engine once read and then dropped with what they tuned
 # (ADR-0047, ADR-0051): the design metrics, the docstring and definition-count
-# rules, and the i18n detector's LANGUAGE. A consumer's `_config.json` still
-# carrying one is ignored without a word on every run; the setting simply has
-# nothing left to change.
+# rules, the i18n detector's LANGUAGE and the audit session's bands (ADR-0109).
+# A consumer's `_config.json` still carrying one is ignored without a word on
+# every run; the setting simply has nothing left to change.
 RETIRED_CONFIG_PREFIXES = ("DESIGN_RFC_MAX", "DESIGN_FILE_MAX_FUNCS",
-                           "DESIGN_DOCSTRING_PUBLIC", "LANGUAGE")
+                           "DESIGN_DOCSTRING_PUBLIC", "LANGUAGE", "AUDIT_")
 
 
 def load_config(reqs_dir, problems=None):
@@ -338,6 +338,13 @@ def _band_ok(band):  # implements: REQ-CONFIG-949
     return (isinstance(band, (list, tuple)) and len(band) == 2
             and count(band[1])
             and (band[0] is None or (count(band[0]) and band[0] <= band[1])))
+
+
+def _num_ok(x):  # implements: REQ-CONFIG-949
+    """A finite number that is not a bool: the only thing a numeric tunable
+    can be."""
+    return (isinstance(x, (int, float)) and not isinstance(x, bool)
+            and x == x and abs(x) != float("inf"))
 
 
 def apply_config(cfg, out=None, problems=None):
@@ -446,5 +453,10 @@ def _coerce(key, default, value, reject):
             or isinstance(value, bool) or not isinstance(value, (int, float))):
         reject("config: ignoring {} (expected {})".format(
             key, type(default).__name__))
+        return _SKIP
+    if not _num_ok(value) or (isinstance(default, int) and value != int(value)):
+        reject("config: ignoring {} (expected {})".format(
+            key, "a whole number" if isinstance(default, int)
+            else "a finite number"))
         return _SKIP
     return type(default)(value)

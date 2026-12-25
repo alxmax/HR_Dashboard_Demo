@@ -27,7 +27,9 @@ def load_lock(reqs_dir):
             # a valid-JSON-but-non-object lock ([], null, 42) must also
             # fail open — consumers call lock.get(rid); fail open like
             # load_memberlock/_load_scancache
-            return data if isinstance(data, dict) else {}
+            if isinstance(data, dict):
+                return {k: v for k, v in data.items() if isinstance(v, str) and v}
+            return {}
         except (ValueError, OSError):
             # empty / corrupt / merge-conflicted / non-UTF-8 lock: treat
             # as no lock. ValueError covers both json.JSONDecodeError
@@ -41,19 +43,20 @@ def save_lock(reqs_dir, lock):
     # implements: ARCH-DRIFT-003  # implements: REQ-DRIFT-842
     """Write the drift baseline, creating the directory if needed."""
     os.makedirs(reqs_dir, exist_ok=True)
-    with open(lock_path(reqs_dir), "w", encoding="utf-8") as f:
+    with open(lock_path(reqs_dir), "w", encoding="utf-8", newline="\n") as f:
         json.dump(lock, f, indent=2, sort_keys=True)
 
 
 def _read_json(path):
     # implements: REQ-DRIFT-1103  # implements: REQ-DRIFT-1104
     """(parsed value, None), (None, None) for a file that is not there, or
-    (None, why) for one that is there and cannot be used as JSON."""
+    (None, why) for unreadable JSON or an explicit null."""
     if not os.path.exists(path):
         return None, None
     try:
         with open(path, encoding="utf-8") as f:
-            return json.load(f), None
+            data = json.load(f)
+            return (None, "is null") if data is None else (data, None)
     except (ValueError, OSError):
         return None, "is not readable JSON"
 
@@ -67,20 +70,30 @@ def baseline_problems(reqs_dir):
     `_reqlock.json` must map each id to a hash (text), and `_memberlock.json`
     must carry this engine's schema and `{id: {file: hash}}`. Reading both
     still fails open; this only names why."""
+    out = _contract_problems(reqs_dir)
+    return out + _member_problems(reqs_dir)
+
+
+def _contract_problems(reqs_dir):
     out = []
     data, why = _read_json(lock_path(reqs_dir))
     if why or (data is not None and not isinstance(data, dict)):
         out.append("_reqlock.json present but unreadable (corrupt/merge-"
                    "conflicted) — drift detection skipped this run; restore "
-                   "it or run `reqmap.py sync`")
+                   "it from version control before syncing")
     elif data:
         bad = sorted(k for k, v in data.items()
                      if not isinstance(v, str) or not v)
         if bad:
             out.append("_reqlock.json holds no hash for {} — {} drift is not "
-                       "detected; run `reqmap.py sync` to re-baseline".format(
+                       "detected; restore the lock before syncing".format(
                            ", ".join(bad[:5]) + (" …" if len(bad) > 5 else ""),
                            "its" if len(bad) == 1 else "their"))
+    return out
+
+
+def _member_problems(reqs_dir):
+    out = []
     data, why = _read_json(_memberlock_path(reqs_dir))
     if why or (data is not None and not isinstance(data, dict)):
         out.append("_memberlock.json present but unreadable — member drift "
@@ -94,7 +107,7 @@ def baseline_problems(reqs_dir):
                            data.get("_schema"), MEMBERLOCK_SCHEMA))
         elif not isinstance(members, dict) or not all(
                 isinstance(v, dict) and all(
-                    isinstance(h, str) for h in v.values())
+                    isinstance(h, str) and h for h in v.values())
                 for v in members.values()):
             out.append("_memberlock.json holds records this engine cannot "
                        "use — member drift is not detected this run; run "
@@ -132,10 +145,18 @@ def load_memberlock(reqs_dir):
             data = json.load(f)
     except (OSError, ValueError):
         return {}
+    return memberlock_records(data)
+
+
+def memberlock_records(data):  # implements: REQ-MEMBERDRIFT-879
+    """{rid: {key: sha}} from parsed sidecar JSON; {} for any other shape."""
     if not isinstance(data, dict) or data.get("_schema") != MEMBERLOCK_SCHEMA:
         return {}
     members = data.get("members")
-    return members if isinstance(members, dict) else {}
+    if not isinstance(members, dict):
+        return {}
+    return {rid: {k: v for k, v in record.items() if isinstance(v, str) and v}
+            for rid, record in members.items() if isinstance(record, dict)}
 
 
 def save_memberlock(reqs_dir, member_hashes):
@@ -143,10 +164,13 @@ def save_memberlock(reqs_dir, member_hashes):
     """Write the member-hash sidecar for reverse-direction drift,
     versioned by `_schema` and kept out of `_reqlock.json` so that file
     stays a byte-stable cross-repo contract an older seeded engine still
-    reads."""
+    reads. It names the engine that wrote it, so an upgrade is told from
+    an edit without the map in git (ADR-0111); an older engine reads
+    `members` and ignores the key."""
     os.makedirs(reqs_dir, exist_ok=True)
-    payload = {"_schema": MEMBERLOCK_SCHEMA, "members": member_hashes}
-    with open(_memberlock_path(reqs_dir), "w", encoding="utf-8") as f:
+    payload = {"_schema": MEMBERLOCK_SCHEMA,
+               "engine_version": MAP_ENGINE_VERSION, "members": member_hashes}
+    with open(_memberlock_path(reqs_dir), "w", encoding="utf-8", newline="\n") as f:
         json.dump(payload, f, indent=2, sort_keys=True)
 
 
@@ -204,7 +228,7 @@ def save_driftlog(reqs_dir, accepted):  # implements: REQ-DRIFT-988
     new may be added to it."""
     os.makedirs(reqs_dir, exist_ok=True)
     payload = {"_schema": DRIFTLOG_SCHEMA, "accepted": accepted}
-    with open(_driftlog_path(reqs_dir), "w", encoding="utf-8") as f:
+    with open(_driftlog_path(reqs_dir), "w", encoding="utf-8", newline="\n") as f:
         json.dump(payload, f, indent=2, sort_keys=True)
 
 
@@ -269,7 +293,7 @@ def save_clarifylock(reqs_dir, snapshot):  # implements: REQ-CLARIFY-975
     """Write the `clarify` answer snapshot, versioned by `_schema`."""
     os.makedirs(reqs_dir, exist_ok=True)
     payload = {"_schema": CLARIFYLOCK_SCHEMA, "questions": snapshot}
-    with open(_clarifylock_path(reqs_dir), "w", encoding="utf-8") as f:
+    with open(_clarifylock_path(reqs_dir), "w", encoding="utf-8", newline="\n") as f:
         json.dump(payload, f, indent=2, sort_keys=True)
 
 
@@ -292,8 +316,10 @@ def untracked_locks(reqs_dir):
     if (inside or "").strip() != "true":
         return []
     return [p for p in paths
-            if _git(["-C", root, "ls-files", "--error-unmatch",
-                     os.path.abspath(p)], timeout=3) is None]
+            # by name from its own directory: git matches a path case-sensitively
+            if _git(["-C", os.path.dirname(os.path.abspath(p)), "ls-files",
+                     "--error-unmatch", "--", os.path.basename(p)],
+                    timeout=3) is None]
 
 
 def _file_sha(path):  # implements: ARCH-MEMBERDRIFT-027
@@ -333,7 +359,7 @@ def compute_member_hashes(code_root, members):
     C/C++ is read by a narrow reader that returns nothing on any doubt
     (ADR-0089), and the other brace languages keep the whole-file hash.
     The key says which was used, so the lock is self-describing."""
-    owners = {}   # key -> set(rid);  where -> (path, lo, hi) or None for
+    owners = {}   # key -> set(rid);  where -> {(path, lo, hi)}, empty for
                    # whole-file
     where = {}
     spans_by_file = {}
@@ -346,14 +372,15 @@ def compute_member_hashes(code_root, members):
                 spans_by_file[fp] = _def_spans(path)
             key, span = _member_span_key(spans_by_file[fp], fp, ln, path)
             owners.setdefault(key, set()).add(rid)
-            where[key] = span
+            where.setdefault(key, set()).update([span] if span else ())
     out = {}
     for key, rids in owners.items():
         if len(rids) != 1:
             continue          # shared: a change here names no single contract
-        span = where[key]
-        sha = (_span_sha(*span) if span
-               else _file_sha(os.path.join(code_root, key)))
+        shas = [_span_sha(*span) for span in sorted(where[key])]
+        if len(shas) > 1 and None not in shas:
+            shas = [hashlib.sha256("\n".join(shas).encode()).hexdigest()]
+        sha = shas[0] if shas else _file_sha(os.path.join(code_root, key))
         if sha is not None:
             out.setdefault(next(iter(rids)), {})[key] = sha
     return out
@@ -425,10 +452,11 @@ def _ver_key(v):  # implements: ARCH-CHECK-006
 
 
 def warn_if_stale():  # implements: ARCH-CHECK-006
-    """Print a non-fatal notice when this vendored copy is older than
-    the installed plugin's. Silent in CI: only runs when
-    CLAUDE_PLUGIN_ROOT is set. Never raises, never affects the exit
-    code."""
+    """Print a non-fatal notice when this vendored copy and the installed
+    plugin's differ: re-seed when the plugin is newer, update the plugin
+    (and do not re-seed from it) when it is older. Silent in CI: only
+    runs when CLAUDE_PLUGIN_ROOT is set. Never raises, never affects
+    the exit code."""
     try:
         root = os.environ.get("CLAUDE_PLUGIN_ROOT")
         if not root:
@@ -441,5 +469,9 @@ def warn_if_stale():  # implements: ARCH-CHECK-006
                   f"{plugin_ver}) - re-seed: cp -r "
                   f"\"$CLAUDE_PLUGIN_ROOT/scripts/reqmap.py\" "
                   f"\"$CLAUDE_PLUGIN_ROOT/scripts/reqmap_engine\" scripts/")
+        elif plugin_ver and _ver_key(plugin_ver) < _ver_key(MAP_ENGINE_VERSION):
+            print(f"WARN  installed plugin is older than the vendored engine "
+                  f"(plugin {plugin_ver} < {MAP_ENGINE_VERSION}) - update the "
+                  f"plugin; re-seeding from it would downgrade scripts/")
     except Exception:
         return

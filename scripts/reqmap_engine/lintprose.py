@@ -5,7 +5,9 @@ words that make one untestable, with the clause readers they share.
 import re
 
 from . import config as cfg
-from .sections import ACCEPTANCE_LABELS, CONTRACT_LABELS, _section_lines
+from .sections import (ACCEPTANCE_LABELS, CONTRACT_LABELS, _atomic_spans,
+                       _section_lines)
+from .text import _bullets
 
 # Closed list of vague QUALITY words that make a normative bullet
 # un-testable (IEEE 29148 "Unambiguous"). Deliberately excludes size
@@ -39,6 +41,40 @@ LINT_VAGUE_TERMS = frozenset({
 # checked as a whole word, case-insensitive.
 LINT_MODAL_WORDS = frozenset({"shall", "must"})
 _WORD_RE = re.compile(r"[A-Za-z][A-Za-z-]*")
+# An HTML comment, on one line or across several; an unclosed one runs to
+# the end of the section.
+_COMMENT_RE = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
+_CODE_SPAN_RE = re.compile(r"`[^`]*`")
+# A sentence ends at '.', '!' or '?' followed by whitespace — except the
+# period of a closed list of abbreviations.
+_SENTENCE_END_RE = re.compile(
+    r"(?<=[.!?])(?<!\be\.g\.)(?<!\bi\.e\.)(?<!\betc\.)(?<!\bvs\.)(?<!\bcf\.)\s+",
+    re.I)
+
+
+def _section_prose(body, name):
+    # implements: ARCH-LINT-014  # implements: REQ-LINT-864
+    """The stripped lines of section `name` as prose: every HTML comment
+    removed, and a line that held nothing but comments dropped (a blank
+    line stays, it still ends a clause). Fenced code and the module-file
+    separator never arrive — `_section_lines` reads through `_body_lines`,
+    which drops both. The one clause-text reader `_prose_lint` and
+    `_contract_clauses` share; `_bare` masks code spans for measuring."""
+    text = "\n".join(_section_lines(body, name))
+    out = []
+    for s in _COMMENT_RE.sub("\x00", text).split("\n"):
+        kept = s.replace("\x00", "").strip()
+        if kept or "\x00" not in s:
+            out.append(kept)
+    return out
+
+
+def _bare(text):
+    # implements: ARCH-LINTCHECKS-025  # implements: REQ-LINTCHECKS-865
+    """`text` with each code span collapsed to the one word `x`, so a
+    period, a conjunction or a vague word written as code is never
+    measured as prose."""
+    return _CODE_SPAN_RE.sub("x", text)
 
 
 def _prose_lint(body, name):
@@ -46,12 +82,16 @@ def _prose_lint(body, name):
     """Yield the prose text lines under the FIRST `## ` heading whose text
     contains `name`, up to the next `## `. A bullet's leading `- ` is
     stripped so its text is linted as a sentence. Non-prose lines —
-    headings, table rows, blockquotes, and anything inside a ``` fence —
-    are skipped so the linter never flags code or markup as unreadable.
-    Fence state is tracked BEFORE heading detection, so a `## ` comment
-    inside a fenced block is treated as code, not a section boundary."""
+    headings, table rows, blockquotes, HTML comments and anything inside
+    a ``` fence — are skipped so the linter never flags code or markup
+    as unreadable. Fence state is tracked BEFORE heading detection, so a
+    `## ` comment inside a fenced block is treated as code, not a section
+    boundary. In the atomic form the quoted statement IS the Contract, so
+    it is read once, under the current label."""
     out = []
-    for s in _section_lines(body, name):
+    if name in CONTRACT_LABELS and _atomic_spans(body):
+        return _bullets(body, name) if name == CONTRACT_LABELS[0] else []
+    for s in _section_prose(body, name):
         if not s or s.startswith(("|", ">", "#")):
             continue
         if s == "-" or s.startswith("- "):  # a real bullet marker (not
@@ -64,10 +104,11 @@ def _prose_lint(body, name):
 
 def _sentences(text):
     # implements: ARCH-LINTCHECKS-025  # implements: REQ-LINTCHECKS-865
-    """Split a prose line into sentences on '.', '!', '?' boundaries.
-    Crude but deterministic — enough to count words per sentence for the
-    length check."""
-    return [p.strip() for p in re.split(r"(?<=[.!?])\s+", text) if p.strip()]
+    """Split a prose line into sentences on '.', '!', '?' boundaries, on
+    the `_bare` text so a period inside a code span ends nothing, and not
+    after `e.g.`, `i.e.`, `etc.`, `vs.` or `cf.`. Crude but deterministic
+    — enough to count sentences for the length checks."""
+    return [p.strip() for p in _SENTENCE_END_RE.split(_bare(text)) if p.strip()]
 
 
 def _clip(s, n=60):  # implements: ARCH-LINT-014  # implements: REQ-LINT-864
@@ -83,7 +124,7 @@ def _clause_words(text):
     long statement. The span collapses to a bare token with no padding
     spaces: " x " would split trailing punctuation (`code`. -> "x" ".")
     into a second word and inflate every such clause by one."""
-    return len(re.sub(r"`[^`]*`", "x", text).split())
+    return len(_bare(text).split())
 
 
 def _contract_clauses(body):
@@ -99,21 +140,14 @@ def _contract_clauses(body):
     `_prose_lint` as six ~15-word lines and no per-line ceiling can ever
     see it. Bold group labels, table rows, block quotes, fenced code and
     HTML comments are not clauses and are skipped."""
-    out, cur, in_comment = [], None, False
+    out, cur = [], None
 
     def flush():
         if cur is not None:
             out.append(cur)
 
-    for s in _section_lines(body, CONTRACT_LABELS):
-        if in_comment:            # glossary comments are guidance, not clauses
-            if "-->" in s:
-                in_comment = False
-            continue
-        if s.startswith("<!--"):
-            if "-->" not in s:
-                in_comment = True
-            continue
+    # glossary comments are guidance, not clauses: _section_prose drops them
+    for s in _section_prose(body, CONTRACT_LABELS):
         if (not s or s.startswith(("|", ">", "#"))
                 or (s.startswith("**") and s.endswith("**"))):
             flush(); cur = None
@@ -135,7 +169,7 @@ def _readability_lint(body):
     # prose readability (warn): only on the Contract + Acceptance sections
     for name in CONTRACT_LABELS + ACCEPTANCE_LABELS:
         for ln in _prose_lint(body, name):
-            low = ln.lower()
+            low = _bare(ln).lower()     # `a and b` in code is no join
             # Every line in a Contract/Acceptance section is normative by
             # virtue of the section it sits in, so the join count applies
             # to all of them. This used to be gated on `"shall" in low or
@@ -213,7 +247,7 @@ def _terms_lint(body):
     seen_vague = set()
     for name in CONTRACT_LABELS:
         for ln in _prose_lint(body, name):
-            bare = re.sub(r"`[^`]*`", " ", ln)
+            bare = _bare(ln)
             for w in _WORD_RE.findall(bare):
                 lw = w.lower()
                 if lw in LINT_VAGUE_TERMS and lw not in seen_vague:
@@ -227,10 +261,11 @@ def _terms_lint(body):
     # modal dropped into a non-English clause. Same
     # one-finding-per-distinct-term shape as vague-term, above. Same
     # CONTRACT_LABELS iteration as vague-term, above, for the same reason.
+    # A story states a need in its reader's words, so its "must" binds nothing.
     seen_modal = set()
-    for name in CONTRACT_LABELS:
+    for name in () if _atomic_spans(body) else CONTRACT_LABELS:
         for ln in _prose_lint(body, name):
-            bare = re.sub(r"`[^`]*`", " ", ln)
+            bare = _bare(ln)
             for w in _WORD_RE.findall(bare):
                 lw = w.lower()
                 if lw in LINT_MODAL_WORDS and lw not in seen_modal:

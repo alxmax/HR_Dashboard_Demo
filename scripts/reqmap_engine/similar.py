@@ -5,7 +5,7 @@ from . import config as cfg
 from .model import _as_list
 from .sections import CONTRACT_LABELS, _from_any
 from .tags import _ID_PAT
-from .text import _bullets, _req_title
+from .text import _bullets, _req_title, _section_raw, _unauthored
 
 
 _SIMILAR_STOP = frozenset((
@@ -24,13 +24,17 @@ def _sim_tokens(text):
 
 
 def _placeholder_contract(body):  # implements: ARCH-SIMILAR-016
-    """True when every Contract bullet is still a `TODO:` scaffold line.
+    """True when no Contract bullet is authored: each is a scaffold line, or
+    the section holds nothing past its fixed opening line.
     Five evidence runs scored thousands of freshly-drafted stubs as
     near-duplicates of each other on template text alone (fabric: 6,340
     pairs for 638 drafts) — nothing authored, nothing to compare."""
     bullets = _from_any(_bullets, body, CONTRACT_LABELS)
-    return bool(bullets) and all(
-        b.strip().upper().startswith("TODO") for b in bullets)
+    if bullets:
+        return all(_unauthored(b) for b in bullets)
+    # prose with no bullet is authored; a missing section is another check's
+    return (_from_any(_section_raw, body, CONTRACT_LABELS)
+            == "Every bullet below is binding.")
 
 
 def _exemption_reason_recorded(body, check):
@@ -198,17 +202,23 @@ def _tfidf(docs):  # implements: ARCH-SIMILAR-016  # implements: REQ-SIMILAR-922
     return vecs
 
 
-def _cosine(a, b):
+def _norm(vector):
+    # implements: ARCH-SIMILAR-016  # implements: REQ-SIMILAR-922
+    return math.sqrt(sum(v * v for v in vector.values()))
+
+
+def _cosine(a, b, na=None, nb=None):
     # implements: ARCH-SIMILAR-016  # implements: REQ-SIMILAR-922
     """Cosine similarity of two {term: weight} vectors, in [0, 1]. The
     result is clamped to 1.0 because floating-point rounding can push
     parallel vectors a hair over 1.0 (e.g. 1.0000000000000002), which
-    would break the documented range."""
+    would break the documented range. `na`/`nb` are the norms when the
+    caller already has them: `dupes` compares each vector with every other."""
     if not a or not b:
         return 0.0
     dot = sum(a[t] * b[t] for t in set(a) & set(b))
-    na = math.sqrt(sum(v * v for v in a.values()))
-    nb = math.sqrt(sum(v * v for v in b.values()))
+    na = _norm(a) if na is None else na
+    nb = _norm(b) if nb is None else nb
     return min(1.0, dot / (na * nb)) if na and nb else 0.0
 
 
@@ -328,9 +338,10 @@ def similar_record(reqs, threshold=cfg.SIMILAR_THRESHOLD, members=None):
         return rec
     vecs = _tfidf(docs)
     ids = sorted(vecs)
+    norms = [_norm(vecs[rid]) for rid in ids]
     for i in range(len(ids)):
         for j in range(i + 1, len(ids)):
-            s = _cosine(vecs[ids[i]], vecs[ids[j]])
+            s = _cosine(vecs[ids[i]], vecs[ids[j]], norms[i], norms[j])
             if s < threshold:
                 continue
             pair = frozenset((ids[i], ids[j]))

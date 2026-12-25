@@ -16,8 +16,8 @@ and the caller keeps the whole-file hash.
 # implements: ARCH-MEMBERDRIFT-027
 # implements: REQ-MEMBERDRIFT-1140
 import re
-
-from .design_brace import _design_mask
+from bisect import bisect_left
+from collections import Counter
 
 C_EXTS = (".c", ".h", ".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx", ".inl")
 
@@ -33,6 +33,25 @@ _NAME_BEFORE_PAREN_RE = re.compile(
 _INIT_LIST_RE = re.compile(r"\)\s*(?:noexcept\s*)?:[^;{}]*[\w>]\s*$")
 _CONTROL = frozenset(("if", "for", "while", "switch", "catch", "do", "else",
                       "return", "sizeof"))
+
+
+# Match literals and comments in a single pass so neither opens the other.
+# C++ raw strings can contain unescaped quotes and span several lines.
+_C_TOKENS = re.compile(
+    r'(?P<comment>//[^\n]*|/\*[\s\S]*?(?:\*/|\Z))'
+    r'|R"(?P<delim>[^\s()\\]{0,16})\([\s\S]*?(?:\)(?P=delim)"|\Z)'
+    r'|"(?:\\[\s\S]|[^"\\\n])*(?:"|$)'
+    r"|(?P<number>(?<!\w)\d(?:'?\w)*)"   # first, so 1'000 opens no literal
+    r"|(?:u8|[LuU])?'(?:\\[\s\S]|[^'\\\n])*(?:'|$)", re.M)
+
+
+def c_visible(text, comments=True):  # implements: REQ-SCAN-992
+    """Blank literals in place. Keep comments for tags, hide them for RM038."""
+    def mask(m):
+        if m.group("number") or comments and m.group("comment"):
+            return m.group()
+        return re.sub(r"[^\n]", " ", m.group())
+    return _C_TOKENS.sub(mask, text)
 
 
 def _mask_preprocessor(text):
@@ -62,12 +81,17 @@ def _top_level_text(header):
     return "".join(out)
 
 
+_TEMPLATE_HEAD_RE = re.compile(r"\btemplate\s*<(?:[^<>]|<[^<>]*>)*>")
+
+
 def _function_name(header):
     """`(name, params)` when the header reads as a function definition:
     an identifier (qualified, a destructor or an operator) right before the
     first top-level `(`, not a control keyword, and no `=` outside the
     parentheses. None otherwise."""
-    if "=" in _top_level_text(header).replace("operator=", ""):
+    top = _TEMPLATE_HEAD_RE.sub("", _top_level_text(header))
+    top = re.sub(r"operator\s*(?:[-+*/%^&|!<>=]=?|<<=?|>>=?)", "operator", top)
+    if "=" in top:
         return None
     depth = 0
     for i, ch in enumerate(header):
@@ -168,7 +192,7 @@ def mask_c(text):
     """`text` with preprocessor lines, comments and literals blanked, the
     newlines kept, so line numbers still hold."""
     text = text.replace("\r\n", "\n").replace("\r", "\n")
-    return _design_mask(_mask_preprocessor(text))
+    return c_visible(_mask_preprocessor(text), comments=False)
 
 
 def c_def_spans_text(text):  # implements: REQ-MEMBERDRIFT-1140
@@ -176,6 +200,9 @@ def c_def_spans_text(text):  # implements: REQ-MEMBERDRIFT-1140
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     masked = mask_c(text)
     lines = text.split("\n")
+    # A line number is the count of newlines before an offset: one sorted list
+    # and a bisect, not a rescan of the file from its start for every block.
+    newlines = [m.start() for m in re.finditer("\n", masked)]
     found = []
     try:
         for start, _open, close, header in _blocks(masked):
@@ -187,17 +214,17 @@ def c_def_spans_text(text):  # implements: REQ-MEMBERDRIFT-1140
             if not t and not fn:
                 continue
             first_idx = start + (len(header) - len(header.lstrip()))
-            first = masked.count("\n", 0, first_idx) + 1
-            last = masked.count("\n", 0, close) + 1
+            first = bisect_left(newlines, first_idx) + 1
+            last = bisect_left(newlines, close) + 1
             found.append((first, last, t.group(2) if t else fn[0],
                           None if t else fn[1]))
     except ValueError:
         return None
-    names = [f[2] for f in found]
+    names = Counter(f[2] for f in found)
     out = []
     for first, last, name, params in found:
         key = name
-        if params is not None and names.count(name) > 1:
+        if params is not None and names[name] > 1:
             key = "{}({})".format(name, params)
         out.append((_lead_line(lines, first), first, last, key))
     return out

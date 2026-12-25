@@ -102,6 +102,11 @@ def cited_refs(text):
     return {"paths": paths, "symbols": symbols}
 
 
+def _plain(cited):  # implements: REQ-PLANDRIFT-1002
+    """`cited` with `/` separators and no leading `./` or `../`."""
+    return re.sub(r"^(?:\.{1,2}/)+", "", cited.replace("\\", "/")).strip("/")
+
+
 def _resolves(cited, known):
     # implements: REQ-PLANDRIFT-1002
     """The real repo-relative path a cited one names, or None.
@@ -113,7 +118,7 @@ def _resolves(cited, known):
     wrong, because the module differs. Matching on whole SEGMENTS is
     what separates them; a plain `endswith` would call `errors.py` a
     match for `my_errors.py` and quietly rehabilitate real typos."""
-    want = cited.replace("\\", "/").strip("/")
+    want = _plain(cited)
     if want in known:
         return want
     tail = want.split("/")
@@ -144,7 +149,7 @@ def _is_new_ground(cited, known):
     basename gone, parent dir there -> the file moved or was deleted  (report)
     neither                         -> nothing like it exists yet     (silent)
     """
-    want = cited.replace("\\", "/").strip("/")
+    want = _plain(cited)
     base = want.rsplit("/", 1)[-1]
     if any(real.rsplit("/", 1)[-1] == base for real in known):
         return False
@@ -153,6 +158,15 @@ def _is_new_ground(cited, known):
     prefix = want.rsplit("/", 1)[0] + "/"
     return not any(real.startswith(prefix) or ("/" + prefix) in real
                   for real in known)
+
+
+def _repo_files(code_root):
+    # implements: REQ-PLANDRIFT-1002
+    """Rel paths of every file git tracks or would add under `code_root`;
+    empty when git cannot say."""
+    out = _git(["-c", "core.quotepath=off", "ls-files", "-z", "--cached",
+                "--others", "--exclude-standard"], cwd=code_root, timeout=30)
+    return {p for p in (out or "").split("\0") if p}
 
 
 def _index_repo(code_root, reqs_dir=None):
@@ -165,8 +179,14 @@ def _index_repo(code_root, reqs_dir=None):
     a symbol only with the resolved files reported `to_response`,
     `decrypt_cnp` and `EmployeeDosar` as missing when all three exist.
     A symbol living somewhere other than the note says is an
-    imprecision, not a drift."""
-    paths, symbols = set(), set()
+    imprecision, not a drift.
+
+    PATHS are the repository's files, not the scan's: the scan keeps
+    code files only and honours `.reqmapignore`, so a cited JSON file or
+    an ignored doc read as "gone" while it sat on disk. `git ls-files`
+    (tracked and not-yet-added) answers that; the scanned paths stay in
+    as the answer when git cannot give one."""
+    paths, symbols = _repo_files(code_root), set()
     for fp, rel in _walk_code(code_root, reqs_dir):
         rel = rel.replace("\\", "/")
         paths.add(rel)
@@ -241,8 +261,10 @@ def plan_drift(items, code_root, reqs_dir=None):
             item.get("name", ""), item.get("context") or ""))
         if not refs["paths"] and not refs["symbols"]:
             continue
+        # a file on disk is not gone, whatever git or the scan say of it
         gone = [p for p in refs["paths"]
                 if _resolves(p, known) is None
+                and not os.path.isfile(os.path.join(code_root, p))
                 and not _is_new_ground(p, known)]
         missing = [s for s in refs["symbols"] if s not in symbols]
         if gone or missing:

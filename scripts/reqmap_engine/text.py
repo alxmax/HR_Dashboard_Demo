@@ -5,7 +5,7 @@ groups.
 import calendar, itertools, os, re
 
 from .sections import (
-    CONTRACT_LABELS, _BLOCK_SEP_RE, _atomic_spans, _body_lines,
+    CONTRACT_LABELS, _atomic_spans, _body_lines,
     _from_any, _heading_label_is,
     _section_lines
 )
@@ -27,7 +27,7 @@ def _req_file(reqs, rid):
     r = reqs.get(rid) or {}
     p = r.get("path")
     if p and r["meta"].get("source") in ("text", "html"):  # REQ-CUSTOMTRACE-1113
-        return os.path.relpath(p).replace(os.sep, "/")
+        return r.get("rel") or p.replace(os.sep, "/")
     return "requirements/" + (os.path.basename(p) if p else str(rid) + ".md")
 
 
@@ -86,6 +86,18 @@ def _first_quote(body):
         elif started:            # first non-quote line after the block ends it
             break
     return " ".join(out)
+
+
+# `TODO: ...`, not a clause about the file `TODO.md`.
+_TODO_LINE_RE = re.compile(r"TODO\b(?!\.\w)", re.I)
+
+
+def _unauthored(line):
+    # implements: ARCH-SIMILAR-016  # implements: REQ-LINT-1171
+    """True for a scaffold line nobody has filled in: `TODO...`, or only
+    links to other requirements."""
+    s = re.sub(r"\[\[[^\]]*\]\]", "", line).strip()
+    return not s or bool(_TODO_LINE_RE.match(s))
 
 
 def _section(body, name):  # implements: ARCH-MAP-007
@@ -153,8 +165,6 @@ def _bullets(body, name):
         if s.startswith("<!--"):
             in_comment = "-->" not in s
             continue
-        if _BLOCK_SEP_RE.match(s):
-            continue          # a `---` rule separates; it is not prose
         if s == "-" or s.startswith("- "):
             # `- ` opens a clause; a bare `-flag` continuation does
             # not (the same test

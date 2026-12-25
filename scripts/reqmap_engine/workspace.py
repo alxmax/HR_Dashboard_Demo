@@ -58,10 +58,28 @@ _SH_TEST_RE = re.compile(
     r"|(?:function\s+)?(?:test|assert|check|expect|should)[\w:.-]*\s*\(\s*\)"
     r"|function\s+(?:test|assert|check|expect|should)[\w:.-]*\b)", re.I)
 
+# JVM, .NET, Swift and Scala declare a test in a way too common elsewhere to
+# trust in any file, so each marker counts only under its own extension and
+# at the start of a line: an import, a comment or `@TestOnly` is no test.
+# Swift needs an empty parameter list: XCTest runs no `testX(arg)`.
+_JVM_TEST_RE = re.compile(
+    r"(?m)^[ \t]*(?:@[\w.]+(?:\([^)\n]*\))?[ \t]+)*@(?:[\w.]+\.)?"
+    r"(?:Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\b")
+_LANG_TEST_RE = {  # implements: REQ-TESTLINK-1166
+    ".kt": _JVM_TEST_RE, ".kts": _JVM_TEST_RE, ".java": _JVM_TEST_RE,
+    ".cs": re.compile(
+        r"(?m)^[ \t]*\[[ \t]*(?:[\w.]+(?:\([^)\n]*\))?[ \t]*,[ \t]*)*(?:\w+\.)*"
+        r"(?:Fact|Theory|Test|TestCase|TestCaseSource|TestMethod|DataTestMethod)\b"),
+    ".swift": re.compile(
+        r"(?m)^[ \t]*(?:@Test\b|(?:@?\w+[ \t]+)*func[ \t]+test\w*[ \t]*\(\s*\))"),
+    ".scala": re.compile(r"(?m)^[ \t]*(?:@Test\b|(?:test|it|property)[ \t]*\()"),
+}
+
 
 def _test_link_problem(path):
     # implements: ARCH-TESTLINK-018  # implements: REQ-TESTLINK-930
     # implements: REQ-TESTLINK-931  # implements: REQ-TESTLINK-932
+    # implements: REQ-TESTLINK-1166
     """Return a short reason a `tested-by` file fails the
     behavior-sync check, or '' when it is fine. A file that is
     missing, unreadable, or holds no recognizable test function means
@@ -89,9 +107,13 @@ def _test_link_problem(path):
         stem = os.path.splitext(os.path.basename(path))[0]
         if _SH_TEST_NAME_RE.search(stem) or _SH_TEST_RE.search(src):
             return ""
+    marker = _LANG_TEST_RE.get(os.path.splitext(path)[1].lower())
+    if marker and marker.search(src):
+        return ""
     return ("contains no test function "
             "(def test.../func TestX.../#[test]/it()/TEST()/bash test_x()/"
-            "py run|main under __main__)")
+            "py run|main under __main__/Kotlin, Java @Test/C# [Fact], [Test]/"
+            "Swift func testX()/Scala test())")
 
 
 # ---------- the workspace a command runs against ----------
