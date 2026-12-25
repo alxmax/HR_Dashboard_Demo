@@ -18,6 +18,7 @@ import re
 
 from .git import _git
 from .parse import parse_frontmatter, split_requirement_blocks
+from .scan import _UTF16_BOMS
 from .sections import _NORMATIVE_HEADING_RE, _body_lines, binding_hash
 
 # One commit per record: \x1e opens it, \x1f separates the fields, \x1d
@@ -41,7 +42,7 @@ def contract_units(body):  # implements: REQ-REVISION-1157
         if h.lower().startswith("## "):
             grab = bool(_NORMATIVE_HEADING_RE.match(h.lower()))
             continue
-        if not grab or not h or h.startswith(">") or re.match(r"^-{3,}$", h):
+        if not grab or not h or h.startswith(">"):
             continue
         if _UNIT_START_RE.match(line) or not units:
             units.append(h[2:] if h.startswith("- ") else h)
@@ -116,12 +117,14 @@ def _blob_texts(top, specs):  # implements: REQ-REVISION-1159
         end = out.find(b"\n", pos)
         if end < 0:
             break
-        head = out[pos:end].split()
+        line = out[pos:end]
         pos = end + 1
-        if len(head) != 3:          # "<spec> missing"
+        if line.endswith(b" missing"):   # "<spec> missing"; a spec may hold spaces
             continue
-        size = int(head[2])
-        texts[spec] = out[pos:pos + size].decode("utf-8", "replace")
+        size = int(line.split()[-1])
+        raw = out[pos:pos + size]     # UTF-16 as the scan reads it
+        wide = raw[:2] in _UTF16_BOMS
+        texts[spec] = raw.decode("utf-16" if wide else "utf-8", "replace")
         pos += size + 1
     return texts
 

@@ -21,6 +21,9 @@ from .site import site_stale
 from .targets import load_targets
 from .viewer import render_html
 
+# A tracked map at or over this size gets the note naming how to untrack it.
+LARGE_MAP_BYTES = 1000000
+
 
 def cmd_map(ws, root=".", check=False, findings=None, history=False):
     # implements: ARCH-MAP-007  # implements: REQ-FINDINGS-856
@@ -57,12 +60,30 @@ def cmd_map(ws, root=".", check=False, findings=None, history=False):
         print("note: {0} is rebuilt on every sync - stop tracking it: "
               "`git rm --cached {0}`, then add it to .gitignore".format(
                   os.path.relpath(html_out, root).replace(os.sep, "/")))
+    _note_large_tracked_map([md_out, json_out], root)
     print("({} nodes, {} edges)".format(len(data["nodes"]), len(data["edges"])))
     # implements: ARCH-FINDINGS-010
     if os.path.exists(os.path.join(reqs_dir, "_findings.md")):
         # a committed report follows the requirements it summarizes
         cmd_findings(reqs, reqs_dir)
     return 0
+
+
+def _note_large_tracked_map(paths, root):
+    # implements: REQ-MAPUNTRACKED-1175
+    """Say once how to take a large committed map out of git. Every sync
+    rewrites it whole, so its size is what each branch conflicts over."""
+    tracked = [p for p in paths if p and _git(
+        ["ls-files", "--error-unmatch", "--", os.path.relpath(p, root)],
+        cwd=root)]
+    size = sum(os.path.getsize(p) for p in tracked)
+    if size < LARGE_MAP_BYTES:
+        return
+    names = [os.path.relpath(p, root).replace(os.sep, "/") for p in tracked]
+    print("note: git tracks a {:.1f} MB map that every sync rewrites, and "
+          "nothing needs it there: `git rm --cached {}`, then add {} to "
+          ".gitignore".format(size / 1e6, " ".join(names),
+                              "them" if len(names) > 1 else "it"))
 
 
 def _assemble_map_data(reqs, members, reqs_dir, root=".", ac_cover=None,
@@ -117,10 +138,6 @@ def _assemble_map_data(reqs, members, reqs_dir, root=".", ac_cover=None,
     planning = load_targets(reqs_dir)
     if planning:
         data["planning"] = planning
-    if os.path.isfile(os.path.join(reqs_dir, "_audit.json")):
-        # implements: REQ-AUDITRUN-1108 — only while an audit runs
-        from .auditrun import map_block
-        data["audit"] = map_block(reqs_dir)
     if cfg.bugs_declared(reqs_dir):  # implements: REQ-BUGS-1117
         from .bugs import format_block, map_block as bugs_block
         from .bugclose import fixed_block, forge_of  # implements: REQ-BUGS-1129
@@ -161,7 +178,13 @@ def _strip_generated(text):
     `line:`), so comparing them gave advice ERROR severity: the gate
     failed with zero requirement errors (issue #243).
     The committed rows may lag the code until the next `sync`; that is the
-    trade for advice nobody should be blocked by."""
+    trade for advice nobody should be blocked by.
+
+    A release's `first_commit` / `last_commit` go too. They are read from git
+    tags, and the release job pushes a tag with no commit, so a map committed
+    before the tag went stale on `main` after every release worked on for
+    more than a day. The published map is rebuilt with every tag pushed by then;
+    the newest release gets its span on the next push to `main`."""
     try:
         payload = json.loads(text)
     except ValueError:
@@ -169,6 +192,13 @@ def _strip_generated(text):
     if isinstance(payload, dict) and "nodes" in payload:
         for key in ("engine_version", "repo", "branch", "design", "trace"):
             payload.pop(key, None)
+        months = payload.get("history")
+        for month in months if isinstance(months, list) else []:
+            entries = month.get("entries") if isinstance(month, dict) else None
+            for entry in entries if isinstance(entries, list) else []:
+                if isinstance(entry, dict):
+                    entry.pop("first_commit", None)
+                    entry.pop("last_commit", None)
         return json.dumps(payload, sort_keys=True, ensure_ascii=False)
     out, in_design = [], False
     for l in text.splitlines():

@@ -12,7 +12,9 @@ from .orphans import _scan_untagged
 from .relevel import relevel_residue_lines
 from .similar import _corpus_shape, _exemptions_in_force
 from .targets import has_plan, load_targets
-from .versions import stale_plan_milestones, version_alignment_lines
+from .versions import (
+    overdue_milestones, stale_plan_milestones, version_alignment_lines
+)
 
 
 def _exemption_line(reqs):
@@ -118,11 +120,18 @@ def _auto_level_line(shape):
            .format(shape["auto"], shape["levelled"]))
 
 
-def _design_candidate_line(code_root, reqs_dir):
+_UNSET = object()
+
+
+def _design_candidate_line(code_root, reqs_dir, design=_UNSET):
     # implements: ARCH-AUDIT-065  # implements: REQ-AUDIT-973
-    """One line naming source files that carry a design candidate, or None."""
-    from .design_report import _design_summary
-    design = _design_summary(code_root, reqs_dir) if code_root else None
+    """One line naming source files that carry a design candidate, or None.
+    `design`: the summary the caller already holds (a passing `sync` has it
+    in the map it just wrote), so the tree is not reviewed a second time;
+    None means the tree has no reviewable file. Omitted, it is computed."""
+    if design is _UNSET:
+        from .design_report import _design_summary
+        design = _design_summary(code_root, reqs_dir) if code_root else None
     if design is None or design["clean_files"] >= design["files"]:
         return None
     return ("design pass-rate {}% - {} of {} source files carry a "
@@ -151,15 +160,27 @@ def _plan_stale_line(code_root, reqs_dir):
                 stale["source"]))
 
 
+def _plan_overdue_line(code_root, reqs_dir):
+    # implements: ARCH-AUDIT-065  # implements: REQ-PLANOVERDUE-1177
+    """One line naming planned versions whose due date passed, or None."""
+    late = overdue_milestones(reqs_dir, code_root,
+                              datetime.date.today().isoformat())
+    if not late:
+        return None
+    return ("_planning.json: {} past due and not released - release it or "
+            "move its `due`".format(", ".join(
+                "{} ({})".format(name, due) for name, due in late)))
+
+
 def _version_lines(code_root, reqs_dir):
     # implements: ARCH-AUDIT-065  # implements: REQ-VERSIONALIGN-1016
-    """The plan-versus-release line plus every place the version sources
+    """The plan-versus-release lines plus every place the version sources
     disagree."""
     if not reqs_dir:
         return []
-    stale = _plan_stale_line(code_root, reqs_dir)
-    return ([stale] if stale else []) + version_alignment_lines(
-        reqs_dir, code_root)
+    return [line for line in (_plan_stale_line(code_root, reqs_dir),
+                              _plan_overdue_line(code_root, reqs_dir))
+            if line] + version_alignment_lines(reqs_dir, code_root)
 
 
 def _plan_lines(reqs, members, reqs_dir, code_root):
@@ -219,7 +240,7 @@ def _roadmap_lag_lines(reqs, code_root):
     return lines
 
 
-def _audit_summary(reqs, members, reqs_dir, code_root):
+def _audit_summary(reqs, members, reqs_dir, code_root, design=_UNSET):
     # implements: ARCH-AUDIT-065  # implements: REQ-AUDIT-973
     """The one-line-per-signal tail `sync` prints: what `audit` would report,
     without running the passes that cost a second walk of the tree. Silent about
@@ -232,7 +253,7 @@ def _audit_summary(reqs, members, reqs_dir, code_root):
         _level_gap_line(shape),
         _decompose_candidates_line(reqs),
         _auto_level_line(shape),
-        _design_candidate_line(code_root, reqs_dir),
+        _design_candidate_line(code_root, reqs_dir, design),
         _untagged_files_line(code_root, reqs_dir),
     ) if text]
     lines.extend(_version_lines(code_root, reqs_dir))

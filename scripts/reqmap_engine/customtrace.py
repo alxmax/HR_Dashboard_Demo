@@ -106,7 +106,7 @@ def _forms():
     return _FORMS[key]
 
 
-def custom_tags(fp, text):
+def custom_tags(fp, text, rel=None):
     # implements: REQ-CUSTOMTRACE-1110
     """(role, id) for every configured tag on `text`, a line of `fp`. `auto`
     is tested-by in a test file and implements anywhere else."""
@@ -115,7 +115,7 @@ def custom_tags(fp, text):
         for m in rx.finditer(text):
             if role == "auto":
                 from .tags import _is_test_path
-                role_here = ("tested-by" if _is_test_path(fp, fp)
+                role_here = ("tested-by" if _is_test_path(rel or fp, fp)
                              else "implements")
             else:
                 role_here = role
@@ -194,7 +194,8 @@ def _read(path):
 
 
 def _source_blocks(path, src, problem=lambda _msg: None):
-    """[(id, meta, body)] for one file of one source."""
+    """[(id, meta, body)] for one file of one source. For `md`, a block with no
+    id is None, so a position is the block's index in the file."""
     if src["format"] in ("csv", "json"):  # implements: REQ-CUSTOMTRACE-1138
         from .sourcerows import blocks
         return blocks(_read(path), src, path, problem)
@@ -202,8 +203,8 @@ def _source_blocks(path, src, problem=lambda _msg: None):
         out = []
         for blk in split_requirement_blocks(_read(path)):
             meta, body = parse_frontmatter(blk)
-            if isinstance(meta.get("id"), str):
-                out.append((meta["id"], meta, body))
+            out.append((meta["id"], meta, body)
+                       if isinstance(meta.get("id"), str) else None)
         return out
     text = _read(path)
     if src["format"] == "html":
@@ -224,7 +225,8 @@ def _repo_root(code_root):  # implements: REQ-CUSTOMTRACE-1137
 
 
 def _matching(base, pattern):
-    return sorted(p for p in glob.glob(os.path.join(base, pattern), recursive=True)
+    return sorted(p for p in glob.glob(os.path.join(glob.escape(base), pattern),
+                                      recursive=True)
                   if os.path.isfile(p))
 
 
@@ -256,10 +258,14 @@ def load_sources(reqs, code_root):
                 reqs.problem("skipping unreadable requirement source {!r}: {}"
                              .format(path, e))
                 continue
-            for n, (rid, meta, body) in enumerate(blocks):
+            for n, block in enumerate(blocks):
+                if block is None:  # prose before the first block
+                    continue
+                rid, meta, body = block
                 if rid in reqs:
                     reqs.problem("duplicate requirement id {!r} in {!r}".format(
                         rid, path))
                     continue
                 reqs[rid] = Requirement(meta=meta, body=body, path=path, block=n)
+                reqs[rid]["rel"] = os.path.relpath(path, base).replace(os.sep, "/")
     return reqs

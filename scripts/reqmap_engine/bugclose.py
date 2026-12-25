@@ -8,8 +8,8 @@ import shutil
 import tempfile
 
 from . import config as cfg
-from .bugs import (_PRIO_RE, _cells, _escape, _is_separator, iso_date,
-                   load_bugs, named_columns, register_name)
+from .bugs import (_PRIO_RE, _cells, _escape, _is_row, _is_separator,
+                   iso_date, load_bugs, named_columns, register_name, write_text)
 from .git import _git, _git_remote_web_url
 from .versions import read_version_file, version_files
 
@@ -32,6 +32,13 @@ def bug_id(text):
             if m else "")
 
 
+def _known_id(text, ids):
+    # implements: REQ-BUGS-1127
+    """`text` as it is when `ids` lists it, a space and all, else `bug_id`."""
+    raw = (text or "").strip()
+    return raw if raw in ids else bug_id(raw)
+
+
 def _register_path(reqs_dir):
     # implements: REQ-BUGS-1127
     return os.path.join(reqs_dir, cfg.BUGS_DIR, register_name())
@@ -42,12 +49,12 @@ def _table(lines):
     """(header line, one past the last row, {key: column}) of the register's
     table, or None."""
     for n, line in enumerate(lines[:-1]):
-        if line.startswith("|") and _is_separator(lines[n + 1]):
+        if _is_row(line) and _is_separator(lines[n + 1]):
             index = named_columns(_cells(line), _KEYS, COLUMNS,
                                   cfg.BUG_REGISTER_COLUMNS)
             if {"id", "title", "fixed"} <= set(index):
                 end = n + 2
-                while end < len(lines) and lines[end].startswith("|"):
+                while end < len(lines) and _is_row(lines[end]):
                     end += 1
                 return n, end, index
     return None
@@ -89,11 +96,12 @@ def fixed_rows(reqs_dir):
 
 def highest_closed(reqs_dir, stem):
     # implements: REQ-BUGS-1127
-    """The highest `B<n>` a closed bug of file `stem` held, so a number is
-    never given twice."""
+    """The highest `B<n>` of file `stem` in the register or in a commit's fix
+    trailer, which `sync` reads again, so a number is never given twice."""
     numbers = [0]
-    for row in fixed_rows(reqs_dir):
-        file_stem, _, ref = bug_id(row["id"]).rpartition(":")
+    named = [t[3] for t in fix_trailers(reqs_dir)]
+    for text in [row["id"] for row in fixed_rows(reqs_dir)] + named:
+        file_stem, _, ref = bug_id(text).rpartition(":")
         m = re.fullmatch(r"B(\d+)", ref)
         if m and file_stem == stem:
             numbers.append(int(m.group(1)))
@@ -171,9 +179,9 @@ def _close(root, reqs_dir, bug, meta):
     path = os.path.join(root, bug["file"])
     module_text, register = close_bug(
         _read(path), _read(_register_path(reqs_dir)), bug, meta)
-    with open(_register_path(reqs_dir), "w", encoding="utf-8",
-              newline="\n") as f:
-        f.write(register)
+    with open(path, "r+b"):
+        pass  # a module file that cannot be written leaves the register alone
+    write_text(_register_path(reqs_dir), register)
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(module_text)
 
@@ -203,8 +211,8 @@ def _next_ref(root, reqs_dir, files, name):
     # implements: REQ-BUGS-1156
     """The next `B<n>` of module file `name`: past every open row and every
     row the register holds for it, so a number is never given twice."""
-    from .bugs import _REF_RE
-    listed = [int(n) for n in _REF_RE.findall(dict(files).get(name, ""))]
+    from .bugs import ref_numbers
+    listed = ref_numbers(dict(files).get(name, ""))
     listed += [int(b["ref"][1:]) for b in load_bugs(root, reqs_dir)[0]
                if os.path.basename(b["file"]) == name
                and re.fullmatch(r"B\d+", b["ref"])]
@@ -247,9 +255,7 @@ def _fix_new(root, reqs_dir, title, a):
     try:
         register = register_row(_read(_register_path(reqs_dir)), values)
         os.makedirs(folder, exist_ok=True)
-        with open(_register_path(reqs_dir), "w", encoding="utf-8",
-                  newline="\n") as f:
-            f.write(register)
+        write_text(_register_path(reqs_dir), register)
     except (OSError, UnicodeDecodeError) as exc:
         print("sync --fix --new: nothing written: {}".format(exc))
         return 2
@@ -283,12 +289,13 @@ def cmd_bug_fix(root, reqs_dir, target, a):  # implements: REQ-BUGS-1150
             print("sync --fix: --new and --duplicate-of do not go together")
             return 2
         return _fix_new(root, reqs_dir, target, a)
-    wanted = bug_id(target)
-    closed = {bug_id(r["id"]) for r in fixed_rows(reqs_dir)}
+    listed = load_bugs(root, reqs_dir)[0]
+    rows = [r["id"] for r in fixed_rows(reqs_dir)]
+    closed = {bug_id(r) for r in rows} | set(rows)
+    wanted = _known_id(target, closed | {b["id"] for b in listed})
     if wanted in closed:
         print("sync --fix: {} is already in the register".format(wanted))
         return 2
-    listed = load_bugs(root, reqs_dir)[0]
     bug = next((b for b in listed if b["id"] == wanted), None)
     if bug is None:
         print("sync --fix: no open bug {!r}; `ask --bugs --json` lists the "
@@ -336,7 +343,7 @@ def fix_trailers(root):
     for record in (out or "").split("\x1e"):
         parts = record.strip().split("\x1f")
         if len(parts) == 4:
-            found += [(parts[0], parts[1], parts[2], bug_id(m))
+            found += [(parts[0], parts[1], parts[2], m)
                       for m in line_re.findall(parts[3])]
     return found
 
@@ -351,13 +358,15 @@ def close_from_commits(root, reqs_dir):
     trailers = fix_trailers(root)
     if not trailers:
         return 0
-    closed = {bug_id(r["id"]) for r in fixed_rows(reqs_dir)}
+    rows = [r["id"] for r in fixed_rows(reqs_dir)]
+    closed = {bug_id(r) for r in rows} | set(rows)
     count = 0
-    for sha, short, date, wanted in trailers:
+    for sha, short, date, named in trailers:
+        listed = load_bugs(root, reqs_dir)[0]
+        wanted = _known_id(named, closed | {b["id"] for b in listed})
         if wanted in closed:
             continue
-        bug = next((b for b in load_bugs(root, reqs_dir)[0]
-                    if b["id"] == wanted), None)
+        bug = next((b for b in listed if b["id"] == wanted), None)
         if bug is None or not _writable(root, reqs_dir, bug):
             print("! INPUT:bugs commit {} names {}, {}".format(
                 short, wanted or "no id",

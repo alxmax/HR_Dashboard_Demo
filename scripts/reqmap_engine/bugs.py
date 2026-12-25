@@ -20,7 +20,7 @@ _KEYS = ("id", "title", "prio", "date", "where", "why", "source")
 _PRIO_RE = re.compile(r"\bP([0-4])\b")
 _ISO_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _DOTTED_RE = re.compile(r"\b(\d{2})\.(\d{2})\.(\d{4})\b")
-_REF_RE = re.compile(r"^\|\s*B(\d+)\*?\s*\|", re.M)
+_REF_RE = re.compile(r"B(\d+)")
 _SPLIT_RE = re.compile(r"(?<!\\)\|")
 _SECTION_RE = re.compile(r"\bP([0-4])(?:\s*[-–—]\s*P([0-4]))?\b")
 SIMILAR_TITLE = 0.8
@@ -29,13 +29,19 @@ SIMILAR_TITLE = 0.8
 def _cells(line):
     # implements: REQ-BUGS-1116
     """The cells of one Markdown table row; `\\|` stays inside a cell."""
-    parts = _SPLIT_RE.split(line.strip())[1:-1]
+    parts = _SPLIT_RE.split(line.strip())
+    parts = parts[not parts[0]:len(parts) - (not parts[-1])]
     return [p.strip().replace("\\|", "|") for p in parts]
+
+
+def _is_row(line):
+    # implements: REQ-BUGS-1116
+    return bool(re.match(r" {0,3}\|", line))
 
 
 def _is_separator(line):
     # implements: REQ-BUGS-1116
-    return bool(line.startswith("|")
+    return bool(_is_row(line)
                 and re.match(r"^[\s|:-]+$", line) and "-" in line)
 
 
@@ -150,7 +156,7 @@ def _bug_table_rows(lines, skip):
         section = re.match(r"##\s+(.+)", line)
         if section:
             skipped = bool(skip and skip.search(section.group(1)))
-        if not line.startswith("|"):
+        if not _is_row(line):
             index = None
             continue
         if skipped:
@@ -298,10 +304,10 @@ def _tables(lines, columns, skip):
         if section:
             prios = _section_prios(section.group(1))
             skipped = bool(skip and skip.search(section.group(1)))
-        if (lines[n].startswith("|") and n + 1 < len(lines)
+        if (_is_row(lines[n]) and n + 1 < len(lines)
                 and _is_separator(lines[n + 1])):
             end = n + 2
-            while end < len(lines) and lines[end].startswith("|"):
+            while end < len(lines) and _is_row(lines[end]):
                 end += 1
             index = _column_index(_cells(lines[n]), columns)
             if index and not skipped:
@@ -310,6 +316,21 @@ def _tables(lines, columns, skip):
         else:
             n += 1
     return tables
+
+
+def ref_numbers(text, columns=None):
+    # implements: REQ-BUGS-1119
+    """The n of every `B<n>` in the id column of `text`'s bug tables, found
+    as the reader finds it, skipped sections included: a number taken there
+    is still taken."""
+    lines, numbers = text.replace("\r\n", "\n").split("\n"), []
+    for at, end, index, _prios in _tables(lines, columns, None):
+        for line in lines[at + 2:end]:
+            cells = _cells(line)
+            ref = cells[index["id"]] if index["id"] < len(cells) else ""
+            m = _REF_RE.fullmatch(ref.rstrip("*").strip())
+            numbers += [int(m.group(1))] if m else []
+    return numbers
 
 
 def append_bug(text, bug, floor=0, fmt=None):
@@ -324,7 +345,7 @@ def append_bug(text, bug, floor=0, fmt=None):
     if not text.strip():
         text = "# Bugs — {}\n".format(bug["module"])
     ref = "B{}".format(1 + max(
-        [int(n) for n in _REF_RE.findall(text)] + [floor]))
+        ref_numbers(text, fmt.get("columns")) + [floor]))
     values = dict(bug, id=ref)
     lines = text.rstrip("\n").split("\n")
     skip = re.compile(fmt["skip"]) if fmt.get("skip") else None
@@ -379,6 +400,18 @@ def _folder_files(folder):
     return files
 
 
+def write_text(path, text):
+    # implements: REQ-BUGS-1119  # implements: REQ-BUGS-1127
+    """`text` written with the byte order mark and line ending `path` had."""
+    old = b""
+    if os.path.isfile(path):
+        with open(path, "rb") as f:
+            old = f.read()
+    with open(path, "w", newline="\r\n" if b"\r\n" in old else "\n",
+              encoding="utf-8-sig" if old[:3] == b"\xef\xbb\xbf" else "utf-8") as f:
+        f.write(text)
+
+
 def _lookalikes(text, title, where=None):
     # implements: REQ-BUGS-1126
     """The rows of one module whose title reads like `title`, or whose
@@ -419,7 +452,13 @@ def cmd_bug_add(reqs_dir, title, a):  # implements: REQ-BUGS-1149
         return 2
     name = bug_file(files, a.module)
     path = os.path.join(folder, name)
-    text = dict(files).get(name, "")
+    text = dict(files).get(name)
+    if (name.casefold() == register_name().casefold()
+            or text is None and os.path.exists(path)):
+        print("sync --bug: nothing written: {} is the register or a file no bug "
+              "list includes; pick another --module".format(name))
+        return 2
+    text = text or ""
     close = _lookalikes(text, title)
     if close and not getattr(a, "force", False):
         print("sync --bug: {} already reads like this; pass --force to add it "
@@ -437,8 +476,7 @@ def cmd_bug_add(reqs_dir, title, a):  # implements: REQ-BUGS-1149
         "where": a.where, "why": a.why, "source": a.source},
         highest_closed(reqs_dir, name[:-len(".md")]))
     os.makedirs(folder, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
+    write_text(path, text)
     print("bug {} added to {}. Run `sync` to show it on the map.".format(
         ref, os.path.relpath(path).replace(os.sep, "/")))
     return 0

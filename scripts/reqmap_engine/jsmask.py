@@ -10,7 +10,28 @@ _JS_EVENT_RE = re.compile(r"[\"'`]|//|/\*|/")
 _TEMPLATE_END_RE = re.compile(r"[\\`]")
 # A `/` opens a regex literal, not a division, after an operator, an opening
 # bracket, the start of the line or `return`/`typeof`.
-_REGEX_BEFORE_RE = re.compile(r"(?:^|[(,=:\[!&|?{};+\-*%<>~^]|\breturn|\btypeof)\s*$")
+_REGEX_BEFORE_CHARS = frozenset("(,=:[!&|?{};+-*%<>~^")
+
+
+def _regex_before(s, j):
+    r"""True when the `/` at `j` opens a regex literal. Read backwards from
+    `j`: the last non-space character before it is an operator or an opening
+    bracket, or there is none, or the text ends in the whole word `return` /
+    `typeof`. It replaces the anchored pattern
+    `(?:^|[(,=:\[!&|?{};+\-*%<>~^]|\breturn|\btypeof)\s*$` searched over
+    `s[:j]`, which was retried at every offset and so cost quadratic time on
+    a long line with many `/`; the tests keep that pattern as the oracle."""
+    k = j
+    while k > 0 and s[k - 1].isspace():
+        k -= 1
+    if k == 0 or s[k - 1] in _REGEX_BEFORE_CHARS:
+        return True
+    for word in ("return", "typeof"):
+        w = k - len(word)
+        if w >= 0 and s.startswith(word, w) and (
+                w == 0 or not (s[w - 1].isalnum() or s[w - 1] == "_")):
+            return True
+    return False
 
 
 def _regex_end(s, i, n):
@@ -67,7 +88,7 @@ def strip_js_strings(s, in_comment):
             i = k + 2
             continue
         if tok == "/":
-            if not _REGEX_BEFORE_RE.search(s, 0, j):
+            if not _regex_before(s, j):
                 out.append("/")         # a division
                 i = j + 1
                 continue

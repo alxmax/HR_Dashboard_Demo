@@ -166,7 +166,7 @@ def _strip_py_strings(s):
             q = s[i:i+3]
             out.append('   ')    # mask the opening delimiter
             i += 3
-            j = s.find(q, i)
+            j = _triple_end(s, q, i)
             if j == -1:
                 out.append(' ' * (n - i))
                 return ''.join(out), q
@@ -185,6 +185,12 @@ def _strip_py_strings(s):
 
 
 JS_EXTS = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
+_TRIPLE_END_RE = {q: re.compile(r"\\.|" + q) for q in ('"""', "'''")}
+
+
+def _triple_end(s, q, i):  # implements: REQ-SCAN-992
+    """Index of the closing `q` from `i`, or -1; escaped quotes never close, raw or not."""
+    return next((m.start() for m in _TRIPLE_END_RE[q].finditer(s, i) if m.group() == q), -1)
 
 
 def _close_triple_quote(s, in_triple):
@@ -193,7 +199,7 @@ def _close_triple_quote(s, in_triple):
     """(remaining_text, still_open) for a line continuing a triple-quoted string
     opened on a previous line: None remaining when `in_triple` does not close
     here."""
-    idx = s.find(in_triple)
+    idx = _triple_end(s, in_triple, 0)
     if idx == -1:
         return None, in_triple
     return s[idx + len(in_triple):], None
@@ -221,7 +227,7 @@ def _visible_lines(fp, lines):
     blanked. JS/TS: quoted strings, template and regex literals are blanked to
     the end of their line; a block comment's state is carried. Comments are
     kept — `code()  # implements: X` is a real tag.
-    Anything else: yielded unchanged.
+    C/C++ literals are blanked in place. Other languages pass through.
     
     Backtick spans are deliberately NOT stripped here. The callers disagree on
     that (see `_extract_coverage`), and folding it in would hide a difference
@@ -229,8 +235,7 @@ def _visible_lines(fp, lines):
     """
     ext = os.path.splitext(fp)[1].lower()
     if ext in PROSE_EXTS:
-        # None = not fenced; else the opening fence string e.g. "```"
-        fence = None
+        fence = None   # not fenced; else the state `_fence_transition` returned
         for i, raw in enumerate(lines, 1):
             s = raw.rstrip("\n\r")
             # Markdown indented code block (>=4 spaces / tab): treat as code so
@@ -239,13 +244,12 @@ def _visible_lines(fp, lines):
             # Checked BEFORE fence detection. HTML has no indented-code concept,
             # so the guard is Markdown-only — an indented tag comment in HTML
             # stays valid.
-            if ext == ".md" and (s.startswith("    ") or s.startswith("\t")):
+            if (ext == ".md" and s.startswith(("    ", "\t"))
+                    and not (fence and fence[1] >= 0
+                             and re.match(r" {0,%d}\S" % (fence[2] + 3), s.expandtabs(4)))):
                 continue
-            stripped = s.lstrip()
-            fence, is_marker = _fence_transition(stripped, fence)
-            if is_marker:
-                continue
-            if fence is None:
+            fence, is_marker = _fence_transition(s, fence)
+            if fence is None and not is_marker:
                 yield i, s
 
     elif ext == ".py":
@@ -253,11 +257,18 @@ def _visible_lines(fp, lines):
         for i, raw in enumerate(lines, 1):
             s = raw.rstrip("\n\r")
             if in_triple is not None:
-                s, in_triple = _close_triple_quote(s, in_triple)
+                rest, in_triple = _close_triple_quote(s, in_triple)
+                s = None if rest is None else rest.rjust(len(s))
             if s is None:
                 continue
             s, in_triple = _strip_py_strings(s)
             yield i, s
+
+    elif ext in _C_SOURCE_EXTS or ext == ".inl":
+        from .bracedefs import c_visible
+        text = "\n".join(line.rstrip("\n\r") for line in lines)
+        if lines:
+            yield from enumerate(c_visible(text).split("\n"), 1)
 
     elif ext in JS_EXTS:
         from .jsmask import strip_js_strings  # only when a JS/TS file is read
@@ -271,12 +282,14 @@ def _visible_lines(fp, lines):
             yield i, raw.rstrip("\n\r")
 
 
-def _scan_file_tags(fp, lines=None):
+def _scan_file_tags(fp, lines=None, rel=None, visible=None):
     # implements: ARCH-SCAN-002  # implements: REQ-SCAN-908
     """Membership tags in one file as [[role, cap, line], ...], or None on read
     error.
     
-    `lines` lets a caller that has already read the file hand the content over,
+    `rel` is the repo-relative path, what the `auto` role judges "test file"
+    by: an absolute `fp` would make a clone under a `tests/` folder read as
+    all tests. `lines` lets a caller that has already read the file hand the content over,
     so the single-walk scanner (`scan_all`) reads each file once for all three
     extractors instead of three times. `fp` is still required: the masking rules
     key off its extension. Reading it here when `lines` is None keeps every
@@ -284,7 +297,8 @@ def _scan_file_tags(fp, lines=None):
     
     Which positions count is `_visible_lines`' business; this adds the one rule
     that is its own — a prose backtick span is an example, not a tag — and
-    de-duplicates the same (role, id) pair repeated on one line.
+    de-duplicates the same (role, id) pair repeated on one line. `visible` is
+    `_visible_lines`' output when the caller has already masked the file.
     """
     out = []
     if lines is None:
@@ -294,14 +308,16 @@ def _scan_file_tags(fp, lines=None):
         except OSError:
             return None
     prose = os.path.splitext(fp)[1].lower() in PROSE_EXTS
-    for i, s in _visible_lines(fp, lines):
+    if visible is None:
+        visible = _visible_lines(fp, lines)
+    for i, s in visible:
         if prose:
             s = _BACKTICK_RE.sub("", s)
         seen = set()
         found = _findall_tags(s)
         if cfg.TRACE_TAGS:  # implements: REQ-CUSTOMTRACE-1110
             from .customtrace import custom_tags
-            found += custom_tags(fp, s)
+            found += custom_tags(fp, s, rel)
         for role, cap in found:
             key = (role, cap)
             if key not in seen:

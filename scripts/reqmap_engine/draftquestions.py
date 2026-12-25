@@ -1,4 +1,4 @@
-"""The open questions a code draft asks: one per signal the scan can point at."""
+"""The question a code draft asks, and the other lines worth a look."""
 import ast, io, re, tokenize
 
 # A draft used to ask every file the same thing ("anything that looks like an
@@ -32,6 +32,8 @@ _ASK = {
              "unit?",
     "dead": "can never run: it follows a return/raise. Delete it, or is "
             "the exit the bug?",
+    "duplicate-key": "overwrites an earlier literal key in this dictionary. "
+                     "Which value should the caller receive?",
     "discard": "discards a return value. Intended, or an unchecked error?",
 }
 _C_EXTS = (".c", ".h", ".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx", ".inl")
@@ -95,7 +97,7 @@ def _magic(node):
 
 def _py_signals(src):
     # implements: ARCH-EXTRACT-008  # implements: REQ-EXTRACT-1099
-    """(line, kind) for every swallowed error, magic number inside a
+    """(line, kind) for repeated literal keys, swallowed errors, magic numbers inside a
     function, and statement after an unconditional exit. None for an
     unparseable file: the regex signals still apply."""
     try:
@@ -104,6 +106,14 @@ def _py_signals(src):
         return None
     out = []
     for fn in ast.walk(tree):
+        if isinstance(fn, ast.Dict):  # implements: REQ-EXTRACT-1165
+            seen = set()
+            for key in fn.keys:
+                # A computed key or **mapping has no known value here.
+                if isinstance(key, ast.Constant):
+                    if key.value in seen:
+                        out.append((key.lineno, "duplicate-key"))
+                    seen.add(key.value)
         if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         for node in ast.walk(fn):
@@ -137,11 +147,12 @@ def draft_questions(rel, src):
     most DRAFT_QUESTION_MAX of them, the number left out, and why the
     parsed signals were not looked for ('' when they were). Each bullet
     reads `Observed at `rel:N`: `code` <question>`. Empty when the scan
-    finds nothing: the caller then keeps the generic question. A Python
+    finds nothing. A Python
     marker counts only in a comment token, and none when the file does
     not tokenize; elsewhere string literals are blanked first, and comments
     too before looking for an empty `catch`."""
-    lines = src.splitlines()
+    # as ast and tokenize count them: a form feed ends no line
+    lines = re.split(r"\r\n|\r|\n", src)
     is_py = rel.endswith(".py")
     is_c = rel.lower().endswith(_C_EXTS)  # implements: REQ-EXTRACT-1142
     comments = _py_comments(src) if is_py else None
@@ -167,7 +178,8 @@ def draft_questions(rel, src):
         else ("comment markers, suppressions, " + _UNPARSED,
               "it does not tokenize as Python"))
     seen, items = set(), []
-    for n, kind in sorted(set(found)):
+    ordered = sorted(set(found), key=lambda k: (k[0], k[1] != "duplicate-key", k[1]))
+    for n, kind in ordered:
         if n in seen or not 0 < n <= len(lines):
             continue                     # one question per line is enough
         seen.add(n)
@@ -179,15 +191,19 @@ def draft_questions(rel, src):
 
 def verify_section(rel, src):
     # implements: ARCH-EXTRACT-008  # implements: REQ-EXTRACT-1099
-    """(the Verify-intent bullets, a Context note on what the cap left out
-    and what the scan could not look for) for one code draft. A file with
-    no signal keeps the generic question."""
+    """(the Verify-intent section, a Context note) for one code draft. The
+    section asks about the first line only, and is empty when the scan found
+    none. The note lists the other lines, how many the cap left out, and
+    what the scan could not look for."""
     asks, more, partial = draft_questions(rel, src)
-    text = "".join("- {}\n".format(q) for q in asks) or (
-        "- TODO: anything that looks like an accident (swallowed error, "
-        "magic constant, dead branch) — intended, or a bug to fix?\n")
-    note = "\n{} more signal(s) past the first {} — read the file.\n".format(
-        more, DRAFT_QUESTION_MAX) if more else ""
+    text = ("## Verify intent (open questions for the human)\n- {}\n\n"
+            .format(asks[0]) if asks else "")
+    note = "".join("- {}\n".format(q) for q in asks[1:])
+    if note:
+        note = "\n**Also worth a look**\n" + note
+    if more:
+        note += "\n{} more signal(s) past the first {} — read the file.\n".format(
+            more, DRAFT_QUESTION_MAX)
     if partial:
         note += _PARTIAL.format(rel, *partial)
     return text, note

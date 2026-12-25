@@ -7,7 +7,8 @@ from .clarify import blocking_question_rules
 from .findings import collect_findings
 from .git import _git
 from .locks import (
-    DriftlogUnusable, compute_member_hashes, load_clarifylock, lock_path,
+    DriftlogUnusable, _contract_problems, compute_member_hashes,
+    load_clarifylock, lock_path,
     record_accepted_drift, save_clarifylock, save_lock,
     save_memberlock, warn_if_stale
 )
@@ -94,7 +95,7 @@ def run_gate_rules(ctx, strict=False):
     return errors, warns
 
 
-def _scope_members_since(since, code_root, members):
+def _scope_members_since(since, code_root, members, reqs, reqs_dir):
     # implements: ARCH-CHECK-006  # implements: ARCH-RULES-059
     # implements: REQ-CHECK-832  # implements: REQ-CHECK-833
     # implements: REQ-RULES-948
@@ -102,13 +103,16 @@ def _scope_members_since(since, code_root, members):
     back to the full set if git is unavailable or the ref is invalid."""
     if not since:
         return members, []
-    changed = _since_changed_files(since, code_root)
+    previous = set()
+    changed = _since_changed_files(since, code_root, previous, reqs_dir)
     if changed is None:
         warn = Finding("RM000", "warn", None,
-                       f"--since {since!r}: git diff failed or ref not found; "
+                       f"--since {since!r}: comparison unavailable; "
                        "falling back to full scan")
         return members, [warn]
-    filtered = {}
+    # Keep an empty entry for a removed tag only if its requirement
+    # still exists. RM006 then checks today's roles, never yesterday's.
+    filtered = {rid: [] for rid in sorted(previous.intersection(reqs))}
     for cap, entries in members.items():
         kept = [(role, fp, ln) for role, fp, ln in entries
                 if _path_key(os.path.join(code_root, fp)) in changed]
@@ -152,10 +156,10 @@ def _demote_drifted_confirmed(reqs, confirmed_drift, full_members):
                   % rid)
     print("  These no longer gate. Re-read the code above against the new "
           "contract,")
-    print("  change whichever is wrong, then set the status back by hand — or "
-          "re-run")
-    print("  with --accept-drift if the edit did not change what the code must "
-          "do.")
+    print("  change whichever is wrong, then set the status back by hand. To "
+          "keep a status")
+    print("  through the next edit, pass --accept-drift on the first sync "
+          "after it.")
     return kept
 
 
@@ -165,9 +169,25 @@ def demotion_summary(demoted):  # implements: REQ-PROMOTE-974
     the count a reader compares before and after."""
     if not demoted:
         return None
-    return ("Demoted %d confirmed -> draft (contract changed): %s — re-confirm "
-            "after review, or re-run with --accept-drift \"<reason>\""
+    return ("Demoted %d confirmed -> draft (contract changed): %s — after "
+            "review, set the status back by hand (--accept-drift keeps it only "
+            "on the first sync after an edit)"
             % (len(demoted), ", ".join(demoted)))
+
+
+def _lock_writer(sha, root):  # implements: REQ-PROMOTE-974
+    """The engine that wrote the locks committed at `sha`, or None. The
+    member lock names it; a commit from before it did has the version only
+    in the map beside it."""
+    for name in ("_memberlock.json", "_map.json"):
+        try:
+            wrote = json.loads(_git(["show", sha + ":./" + name], cwd=root)
+                               or "").get("engine_version")
+        except (ValueError, AttributeError):
+            continue
+        if wrote:
+            return wrote
+    return None
 
 
 def _unchanged_since_lock(reqs, reqs_dir, rids):  # implements: REQ-PROMOTE-974
@@ -180,21 +200,17 @@ def _unchanged_since_lock(reqs, reqs_dir, rids):  # implements: REQ-PROMOTE-974
     holds on the first sync after an upgrade (one consumer, 2026-09-21: 17 of
     17). That holds only if the engine changed, and the file being unchanged
     does not show it: a lock committed with a contract edit it never took up
-    leaves the same picture. The map committed beside that lock records the
-    engine that wrote it, so the exception needs that engine to differ from
+    leaves the same picture. The commit records the engine that wrote the
+    lock (`_lock_writer`), so the exception needs that engine to differ from
     this one. Fail-closed: no git, a lock never committed, a file git does not
-    track (added after the lock), or no map to read all answer "edited"."""
+    track (added after the lock), or no engine named all answer "edited"."""
     root = os.path.dirname(os.path.abspath(lock_path(reqs_dir)))
     sha = (_git(["log", "-1", "--format=%H", "--",
                  os.path.basename(lock_path(reqs_dir))],
                 cwd=root) or "").strip()
     if not sha:
         return [], ""
-    try:
-        wrote = json.loads(_git(["show", sha + ":./_map.json"], cwd=root)
-                           or "").get("engine_version")
-    except (ValueError, AttributeError):
-        wrote = None
+    wrote = _lock_writer(sha, root)
     if not wrote or wrote == MAP_ENGINE_VERSION:
         return [], ""
     same = []
@@ -266,6 +282,9 @@ def _advance_lock_and_report(ctx, accept_drift, drift_reason):
         kept = _demote_drifted_confirmed(reqs, confirmed_drift, full_members)
         new_lock.update({rid: lock[rid] for rid in kept if rid in lock})
         ctx.demoted.extend(rid for rid in confirmed_drift if rid not in kept)
+        # a demoted contract is a draft re-baselined by this run: not drift
+        ctx.accepted_drift.update(
+            rid for rid in confirmed_drift if rid not in kept)
     save_lock(reqs_dir, new_lock)
     save_memberlock(reqs_dir, full_member_hashes
                      if full_member_hashes is not None
@@ -335,6 +354,21 @@ def _drift_acceptance(accept_drift):
     return accept_drift is not False, None
 
 
+def _first_per_rule(findings, keep=3):  # implements: REQ-CMDREGISTRY-1169
+    """The first `keep` findings of each rule, then one line that counts the
+    rest. With no requirement loaded every tag dangles, and one cause printed
+    hundreds of times hides itself."""
+    seen, out = {}, []
+    for f in findings:
+        seen[f["rule"]] = seen.get(f["rule"], 0) + 1
+        if seen[f["rule"]] <= keep:
+            out.append(f)
+    return out + [Finding(rule, "error" if any(
+        f["rule"] == rule and f["severity"] == "error" for f in findings)
+        else "warn", None, "… and {} more like these".format(n - keep))
+        for rule, n in seen.items() if n > keep]
+
+
 def _print_gate_verdict(as_json, errors, warns, _stale, reqs, members):
     # implements: ARCH-CHECK-006  # implements: ARCH-RULES-059
     # implements: REQ-CHECK-832  # implements: REQ-CHECK-833
@@ -353,7 +387,10 @@ def _print_gate_verdict(as_json, errors, warns, _stale, reqs, members):
         print(json.dumps(GateResult(errors + warns).payload()))
         return 1 if errors else 0
 
-    for finding in warns + errors:
+    shown = warns + errors
+    if not reqs:  # implements: REQ-CMDREGISTRY-1169
+        shown = _first_per_rule(shown)
+    for finding in shown:
         print("ERROR" if finding["severity"] == "error" else "WARN ",
               finding["rule"], str(finding))
     if _stale:
@@ -398,12 +435,14 @@ def cmd_check(ws, update_lock, strict=False, accept_drift=False, mode=None,
     # --since: scope checks to requirements whose member files changed since
     # ref. Fail-open: fall back to full scan with WARN if git is unavailable
     # or ref invalid.
-    members, pre_warns = _scope_members_since(since, code_root, members)
+    members, pre_warns = _scope_members_since(
+        since, code_root, members, reqs, reqs_dir)
     # built from the resolved locals, not from `ws` directly: `--since`
     # narrowed `members`, and `code_root` fell back to the cwd just above.
     ctx = GateContext(Workspace(reqs, members, reqs_dir, code_root,
                                 ac_cover, level_cover),
-                      since=since, full_members=full_members,
+                      since=None if pre_warns else since,
+                      full_members=full_members,
                       update_lock=update_lock)
     ctx.quiet = quiet
     # the CALLER's workspace carries the map-document cache, so the freshness
@@ -421,7 +460,12 @@ def cmd_check(ws, update_lock, strict=False, accept_drift=False, mode=None,
                   for message in getattr(reqs, "problems", ()))
     warns = pre_warns + warns
 
-    if update_lock and not getattr(reqs, "problems", ()):
+    # A missing baseline is first use. Overwriting a malformed contract
+    # baseline, however, would silently confirm edits we could not compare.
+    if update_lock and _contract_problems(reqs_dir):
+        errors.append(Finding("INPUT:baseline", "error", None,
+                              "restore _reqlock.json before syncing"))
+    elif update_lock and not getattr(reqs, "problems", ()):
         ctx.accepted_drift = set()
         ctx.demoted = demoted if demoted is not None else []
         refused = _advance_lock_and_report(ctx,
