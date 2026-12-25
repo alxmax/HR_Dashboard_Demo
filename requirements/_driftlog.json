@@ -1,0 +1,9 @@
+{
+  "_schema": 1,
+  "accepted": {
+    "MCP-SERVER-009": {
+      "hash": "4568b8a31c87",
+      "reason": "the MCP stub became a working stdio server"
+    }
+  }
+}

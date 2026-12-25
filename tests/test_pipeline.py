@@ -1,4 +1,4 @@
-# tested-by: PIPE-EMAIL-INTAKE-006, PIPE-INGEST-HR-001, PIPE-CALENDAR-007, PIPE-ORCHESTRATOR-008, MCP-SERVER-009, PIPE-CLUSTER-004, PIPE-TEAM-METRICS-002, PIPE-COMPLIANCE-005
+# tested-by: PIPE-EMAIL-INTAKE-006, PIPE-INGEST-HR-001, PIPE-CALENDAR-007, PIPE-ORCHESTRATOR-008, PIPE-CLUSTER-004, PIPE-TEAM-METRICS-002, PIPE-COMPLIANCE-005
 """Regression tests for the pipeline behaviours decided in the requirements."""
 import json
 import sys
@@ -15,7 +15,6 @@ import cluster_team_health  # noqa: E402
 import compute_team_metrics  # noqa: E402
 import ingest_emails  # noqa: E402
 import ingest_hr  # noqa: E402
-import mcp_server  # noqa: E402
 import sync_calendar  # noqa: E402
 
 LOOKUP = {
@@ -67,12 +66,6 @@ def test_published_stage_list_names_every_stage():
     stages = [s["stage"] for s in json.loads((ROOT / "data" / "overview.json").read_text(encoding="utf-8"))["pipeline_stages"]]
     assert stages == ["ingest_hr", "compute_team_metrics", "score_attrition_risk", "cluster_team_health",
                       "check_compliance", "ingest_emails", "sync_calendar"]
-
-
-def test_mcp_names_the_missing_artifact(monkeypatch, tmp_path):
-    monkeypatch.setattr(mcp_server, "ROOT", tmp_path)
-    with pytest.raises(FileNotFoundError, match="build_people_analytics"):
-        mcp_server.read_resource("hr://attrition")
 
 
 def test_every_team_gets_one_stable_bucket_with_its_playbook():

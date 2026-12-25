@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "hr-analytics": {
+      "command": "python",
+      "args": ["scripts/mcp_server.py"]
+    }
+  }
+}
