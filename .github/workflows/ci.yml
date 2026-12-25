@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -r scripts/requirements.txt -r requirements.txt pytest httpx playwright==1.60.0
+      - run: pip install -r scripts/requirements.txt -r requirements.txt -r scripts/requirements-mcp.txt pytest httpx playwright==1.60.0
       - name: Build pipeline (run 1)
         run: python scripts/build_people_analytics.py
       - run: cp -r data /tmp/run1

@@ -16,7 +16,7 @@ Double-click `dashboard_demo.html` to open — no server, no build step. All dat
 - **Unsupervised ML that fits the data.** With no labelled attrition history, IsolationForest flags outliers on six signals (tenure, pay ratio, performance, time since review, promotions, training hours); two fixed thresholds on delivery put each team in a health bucket.
 - **Idempotent email intake.** Rows are keyed by a hash of the message-id, so re-running never duplicates a leave request; the inbox provider is an interface, ready for Gmail or Microsoft Graph.
 - **Built for a non-technical reader.** EN/RO toggle, a clean light layout with left navigation, a Legend tab with plain-language definitions, and a drill-down behind every number.
-- **AI-agent ready.** An MCP server stub exposes the HR data as resources and tools.
+- **AI-agent ready.** An MCP server lets Claude, or any MCP client, read the HR data and ask it questions. Its tests drive the real process with the official SDK client.
 - **Train offline, serve light.** scikit-learn stays in the pipeline; the API scores with a numpy port of the exported IsolationForest (identical scores, tested). Measured on Vercel: cold start 1.8 s instead of 7.0 s with scikit-learn in the function.
 - **A public write endpoint, guarded.** `POST /api/time-off` validates every field server-side, rate-limits per visitor, caps the table and wipes it daily; previews write to their own database branch.
 
@@ -28,7 +28,7 @@ A people-operations dashboard built as a portfolio piece. It demonstrates:
 - Two AI modules — **attrition risk** (IsolationForest) and **team-health buckets** (fixed thresholds on KPI attainment and on-track projects)
 - An **email-automation workflow** — incoming leave requests are parsed and written to a CSV that the dashboard consumes
 - An **Outlook calendar sidebar** — full-month view with meeting integration; teal for training days, gold intensity gradient for busy/light days
-- An **MCP server stub** (`scripts/mcp_server.py`) — exposes 6 HR data resources + 4 query tools following the Model Context Protocol standard (3 action tools are designed, not implemented)
+- An **MCP server** (`scripts/mcp_server.py`) — 6 read-only HR data resources + 4 query tools over stdio, built on the official Python SDK (3 action tools are designed, not implemented)
 - A **single-file dashboard** with full drill-down, English/Romanian toggle, and zero external runtime dependencies
 - A bilingual **architecture explainer page** (`arhitectura.html`) — pipeline diagram, automation stages, and MCP layer in one page
 
@@ -94,6 +94,34 @@ Two runs from a clean state produce byte-identical output. Fixed `random_state` 
 
 The dashboard's **Inbox** tab surfaces the resulting state — recent intake, parser-flagged items needing review, and people whose missing time logs don't line up with a known leave.
 
+## Ask the data from Claude (MCP)
+
+```bash
+pip install -r scripts/requirements-mcp.txt   # Python 3.10+
+```
+
+Claude Code finds the server through `.mcp.json` when it is started in this folder. For Claude Desktop, add this to `claude_desktop_config.json`, with your own path:
+
+```json
+{
+  "mcpServers": {
+    "hr-analytics": {
+      "command": "python",
+      "args": ["/path/to/HR_Dashboard_Demo/scripts/mcp_server.py"]
+    }
+  }
+}
+```
+
+| Tool | Answers |
+|---|---|
+| `hr_who_is_at_risk(threshold, team_id?)` | "Who should I schedule a 1:1 with?" |
+| `hr_team_health(team_id)` | "How is team T02 doing, and what should we change?" |
+| `hr_compliance_gaps(within_days, cert_type)` | "Whose first-aid certificate needs renewal?" |
+| `hr_upcoming_calendar(days, category?)` | "What trainings are coming up?" |
+
+The server only reads the files in `data/`. They are a snapshot, so the server tells the client its date.
+
 ## Stack
 
 | Layer | Tech | Hosted on |
@@ -103,7 +131,7 @@ The dashboard's **Inbox** tab surfaces the resulting state — recent intake, pa
 | Database | Postgres | Neon (separate production and preview branches) |
 | Frontend | vanilla HTML / CSS / JS (no framework, no build step) | Vercel; static mirror on [GitHub Pages](https://alxmax.github.io/HR_Dashboard_Demo/) (offline snapshot, no backend) |
 | CI | GitHub Actions: determinism check, API and database tests against a Postgres service, secret scan | — |
-| AI integration | Model Context Protocol (MCP) server stub | — |
+| AI integration | Model Context Protocol (MCP) server · official Python SDK · stdio | runs locally, started by the client |
 
 ## Repository layout
 
@@ -125,7 +153,7 @@ The dashboard's **Inbox** tab surfaces the resulting state — recent intake, pa
 │   ├── cluster_team_health.py
 │   ├── check_compliance.py
 │   ├── ingest_emails.py
-│   ├── mcp_server.py               # MCP server stub (6 resources + 4 tools)
+│   ├── mcp_server.py               # MCP server (6 resources + 4 tools)
 │   └── build_people_analytics.py
 └── data/                           # generated artifacts
     ├── employees.json
@@ -156,6 +184,6 @@ pip install -r scripts/requirements.txt   # pipeline: pandas + scikit-learn
 python scripts/build_people_analytics.py
 # then double-click dashboard_demo.html
 
-pip install -r requirements.txt pytest httpx   # API: FastAPI + numpy
+pip install -r requirements.txt -r scripts/requirements-mcp.txt pytest httpx   # API + MCP server
 python -m pytest tests
 ```

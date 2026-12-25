@@ -23,14 +23,14 @@ Then double-click `dashboard_demo.html`. No server, no bundler, no build step be
 
 On Windows: `run_people_pipeline.bat` wraps both steps.
 
-API (FastAPI, deployed on Vercel as `api/index.py`): `pip install -r requirements.txt pytest httpx` then `python -m pytest tests`. Root `requirements.txt` is the API runtime only (fastapi + numpy, kept small for serverless cold start); the pipeline's dependencies live in `scripts/requirements.txt`. The API never imports scikit-learn: the pipeline exports the trained model to `data/attrition_model.json` and `scripts/attrition_model.py` scores it with numpy.
+API (FastAPI, deployed on Vercel as `api/index.py`): `pip install -r requirements.txt -r scripts/requirements-mcp.txt pytest httpx` then `python -m pytest tests`. Root `requirements.txt` is the API runtime only (fastapi + numpy, kept small for serverless cold start); the pipeline's dependencies live in `scripts/requirements.txt`, the MCP server's in `scripts/requirements-mcp.txt` (its tests need it). The API never imports scikit-learn: the pipeline exports the trained model to `data/attrition_model.json` and `scripts/attrition_model.py` scores it with numpy.
 
 ## Architecture quick map
 
 ```
 sample_data/*.csv  →  scripts/*.py  →  data/*.json + data/time_off.csv  →  dashboard_demo.html
                                                                           (data inlined as JS constants)
-                                       scripts/mcp_server.py             →  MCP server stub
+                                       scripts/mcp_server.py             →  MCP server, stdio
                                                                              (exposes 6 resources + 4 tools)
 ```
 

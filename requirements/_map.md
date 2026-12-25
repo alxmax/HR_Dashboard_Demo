@@ -35,7 +35,7 @@ graph LR
   subgraph sg_misc["misc"]
     ARCH_API_001["Backend API: read, score and store leave requests<br><small>ARCH-API-001</small>"]
     DB_TIME_OFF_STORE_012["Leave-request table and its idempotent migration<br><small>DB-TIME-OFF-STORE-012</small>"]
-    MCP_SERVER_009["MCP server stub - pipeline artifacts exposed to an LLM client<br><small>MCP-SERVER-009</small>"]
+    MCP_SERVER_009["MCP server - pipeline artifacts exposed to an LLM client<br><small>MCP-SERVER-009</small>"]
     SYS_HR_INSIGHT_001["HR sees who needs attention and who is away, in one place<br><small>SYS-HR-INSIGHT-001</small>"]
   end
   API_READ_SCORE_010 --> PIPE_ATTRITION_003
@@ -67,11 +67,11 @@ graph LR
   ARCH_API_001 -->|tested-by| f_tests_test_api_py_1
   f_tests_test_time_off_py_1["tests/test_time_off.py:1"]
   ARCH_API_001 -->|tested-by| f_tests_test_time_off_py_1
-  MCP_SERVER_009["MCP server stub - pipeline artifacts exposed to an LLM client<br><small>MCP-SERVER-009</small>"]
-  f_scripts_mcp_server_py_18["scripts/mcp_server.py:18"]
-  MCP_SERVER_009 -->|implements| f_scripts_mcp_server_py_18
-  f_tests_test_pipeline_py_1["tests/test_pipeline.py:1"]
-  MCP_SERVER_009 -->|tested-by| f_tests_test_pipeline_py_1
+  MCP_SERVER_009["MCP server - pipeline artifacts exposed to an LLM client<br><small>MCP-SERVER-009</small>"]
+  f_scripts_mcp_server_py_12["scripts/mcp_server.py:12"]
+  MCP_SERVER_009 -->|implements| f_scripts_mcp_server_py_12
+  f_tests_test_mcp_server_py_1["tests/test_mcp_server.py:1"]
+  MCP_SERVER_009 -->|tested-by| f_tests_test_mcp_server_py_1
   PIPE_ATTRITION_003["Retention-risk scoring - IsolationForest anomaly score per employee<br><small>PIPE-ATTRITION-003</small>"]
   f_scripts_attrition_model_py_12["scripts/attrition_model.py:12"]
   PIPE_ATTRITION_003 -->|implements| f_scripts_attrition_model_py_12

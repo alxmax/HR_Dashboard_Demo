@@ -4,44 +4,48 @@ status: confirmed
 layer: feature
 owner: alxmax
 depends_on: [PIPE-ORCHESTRATOR-008]
-risk: 1  # not wired into the pipeline; failure is invisible to the demo
+risk: 1  # read-only and outside the pipeline; the dashboard works without it
 ---
 
-# MCP server stub - pipeline artifacts exposed to an LLM client
+# MCP server - pipeline artifacts exposed to an LLM client
 
 > The Model Context Protocol (MCP) is a standard by which an LLM client reads
-> resources and calls tools from an external server. This module declares that
-> surface and implements the query functions, but starts no server.
+> resources and calls tools from an external server. This server lets such a client
+> answer HR questions with the numbers the dashboard shows.
 
 ## WHAT — Contract (normative)
 Every line in this section is binding.
 
-- The module declares how the pipeline artifacts would be exposed over MCP, and implements working read and query functions against them.
-- The module is a stub. `main()` prints the resource and tool counts, then returns.
+- `python scripts/mcp_server.py` serves MCP over stdio, from any working directory.
+- The server is read-only. Every tool carries the read-only hint.
 - No pipeline stage imports this module, so nothing in the demo depends on it.
-- `RESOURCES` declares six read-only artifacts under `hr://` URIs, each carrying a name, MIME type, description and repo-relative path.
-- `TOOLS` declares four callable tools with JSON-Schema input definitions: `hr.who_is_at_risk`, `hr.team_health`, `hr.compliance_gaps` and `hr.upcoming_calendar`.
-- `read_resource()` resolves an `hr://` URI to its file and returns the text, and raises `KeyError` for an unknown URI.
-- `read_resource()` raises `FileNotFoundError` naming the missing file and the build command when an artifact has not been built yet.
-- `tool_who_is_at_risk()` returns employees at or above a risk threshold, defaulting to 0.65, optionally filtered by team, sorted by descending risk.
-- `tool_team_health()` returns the single record matching a team id, and raises `KeyError` when the team is unknown.
-- `tool_compliance_gaps()` returns certifications expiring within a day window, defaulting to 30 days, skipping certifications with no expiry date, sorted by days remaining.
-- `tool_upcoming_calendar()` flattens the first N days of the calendar window into a flat event list, optionally filtered by category.
-- Every tool reads the JSON artifacts the pipeline wrote and recomputes no metric, so an LLM client sees the same numbers as the dashboard.
+- The server lists six resources under `hr://` URIs. Each one returns the text of its artifact unchanged.
+- The server lists four tools: `hr_who_is_at_risk`, `hr_team_health`, `hr_compliance_gaps` and `hr_upcoming_calendar`.
+- The server's instructions and every tool description state the date of the data.
+- `hr_who_is_at_risk` returns employees at or above a risk threshold, by default 0.65, sorted by descending risk. A team id narrows the list.
+- `hr_team_health` returns the single record of a team.
+- `hr_compliance_gaps` returns certifications already expired or expiring within a day window, by default 30 days, sorted by days remaining. It skips a certification with no expiry date.
+- `hr_upcoming_calendar` returns the events of the first N days of the calendar window. A category narrows the list.
+- An unknown team id is an error that lists the known teams.
+- An argument outside a tool's schema is refused with an error that names the argument.
+- A missing artifact is an error that names the file and the build command.
+- Every tool reads the artifacts the pipeline wrote and recomputes no metric, so an LLM client sees the same numbers as the dashboard.
 
 ## HOW — Acceptance (= tests)
-- AC-1: Given `data/ai_attrition.json` exists, when `tool_who_is_at_risk()` runs with a threshold of 0.65, then every returned record scores at least 0.65 and results descend by score.
-- AC-2: Given an unknown URI, when `read_resource()` is called, then it raises `KeyError`.
-- AC-3: Given an unknown team id, when `tool_team_health()` is called, then it raises `KeyError`.
-- AC-4: Given a certification with no expiry date, when `tool_compliance_gaps()` runs, then that certification is absent from the result.
-- AC-5: Given `python scripts/mcp_server.py` runs, when it completes, then it exits zero and starts no server.
-- AC-6: Given an empty data directory, when a tool reads its artifact, then the error names `build_people_analytics.py`.
+- AC-1: Given the server process started from another directory, when a client connects over stdio, then it lists four tools and reads six resources equal to their files.
+- AC-2: Given a threshold of 0.5, when `hr_who_is_at_risk` runs, then every returned record scores at least 0.5 and results descend by score.
+- AC-3: Given an unknown team id, when a tool that takes a team runs, then the error lists the known teams.
+- AC-4: Given each certification type, when `hr_compliance_gaps` runs, then it returns only that certification and skips those with no expiry date.
+- AC-5: Given a day count of 1, when `hr_upcoming_calendar` runs, then it returns the events of the first day only.
+- AC-6: Given an empty data directory, when a tool or a resource is read, then the error names `build_people_analytics.py`.
+- AC-7: Given an argument outside the schema, when a tool runs, then the error names that argument.
 
 ## WHERE — Current implementation
-- `scripts/mcp_server.py`
+- `scripts/mcp_server.py`, with its dependency in `scripts/requirements-mcp.txt`
+- `.mcp.json` registers the server for Claude Code
 
 ## Notes & limitations
-- The MCP SDK imports and the server wiring are commented out, so `pip install mcp` alone does not activate the server. The commented block is the intended shape, not a tested path.
+- Decision: tool names use an underscore, because some clients refuse a dot in a tool name.
 - Decision: the README, `CLAUDE.md` and the landing page state six resources and four tools; the three action tools on the architecture page are marked as planned.
-- Limitation: `tool_compliance_gaps()` filters `cert_type` by substring of the readable label, so renaming a label changes the results.
-- Decision: `tool_compliance_gaps()` includes already-expired certifications, with negative days, because they are the most urgent gaps.
+- Decision: `hr_compliance_gaps` includes already-expired certifications, with negative days, because they are the most urgent gaps.
+- Limitation: `hr_compliance_gaps` matches the certification type against the readable label, so renaming a label needs a change here. AC-4 catches it.

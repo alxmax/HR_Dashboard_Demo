@@ -1,44 +1,35 @@
-"""Model Context Protocol (MCP) server stub — exposes dashboard data to LLMs.
+"""Model Context Protocol (MCP) server: the pipeline's artifacts for an LLM client.
 
-This file is a documentation stub demonstrating how the People Analytics
-dashboard data layer would surface as MCP resources, so a connected
-LLM client (Claude Desktop, an in-house assistant, an agent runtime,
-etc.) can query the JSON artifacts directly with the right schema —
-without re-implementing the data pipeline.
+Speaks MCP over stdio and is read-only. Every answer comes from the files the
+pipeline wrote, so a client sees the same numbers as the dashboard.
 
-It is NOT wired into the demo pipeline. Run it manually:
-
-    pip install mcp
+    pip install -r scripts/requirements-mcp.txt
     python scripts/mcp_server.py
 
-then point an MCP client at the resulting stdio server.
-
-Reference: https://modelcontextprotocol.io
+A client starts the process itself; README.md has the configuration. Nothing here
+may print to stdout: that stream carries the protocol.
 """
 # implements: MCP-SERVER-009
 from __future__ import annotations
 
 import json
+from functools import partial
 from pathlib import Path
+from typing import Annotated, Any, Literal
 
-# from mcp.server import Server                      # uncomment when mcp is installed
-# from mcp.server.stdio import stdio_server          #
-# from mcp.types import Resource, TextContent, Tool  #
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ResourceError, ToolError
+from mcp.types import ToolAnnotations
+from pydantic import Field
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data"
-
-
-# ───────────────────────────────────────────────────────────────────────
-# Resources — what the LLM can read
-# ───────────────────────────────────────────────────────────────────────
 
 RESOURCES = [
     {
         "uri": "hr://employees",
         "name": "Employee directory",
         "mime_type": "application/json",
-        "description": "50 employees with role, team, tenure, comp ratio, performance score.",
+        "description": "Every employee with role, team, tenure, pay ratio and performance score.",
         "path": "data/employees.json",
     },
     {
@@ -50,7 +41,7 @@ RESOURCES = [
     },
     {
         "uri": "hr://teams",
-        "name": "Team roster + health cluster",
+        "name": "Team health",
         "mime_type": "application/json",
         "description": "Per-team bucket from fixed thresholds (thriving / steady / at_risk) and its recommended actions.",
         "path": "data/ai_recommendations.json",
@@ -59,197 +50,143 @@ RESOURCES = [
         "uri": "hr://compliance",
         "name": "Certification compliance",
         "mime_type": "application/json",
-        "description": "Cert expiry + labor-law overtime flag per employee.",
+        "description": "Certification expiry and labor-law overtime flag per employee.",
         "path": "data/compliance.json",
     },
     {
         "uri": "hr://calendar",
-        "name": "Outlook calendar window",
+        "name": "Calendar window",
         "mime_type": "application/json",
-        "description": "14-day window of HR-relevant calendar events synced from Microsoft Graph.",
+        "description": "14-day window of HR calendar events.",
         "path": "data/calendar.json",
     },
     {
         "uri": "hr://inbox",
-        "name": "Email-intake CSV",
+        "name": "Leave requests",
         "mime_type": "text/csv",
-        "description": "Parsed leave requests appended from the email inbox automation.",
+        "description": "Leave requests parsed from the email inbox.",
         "path": "data/time_off.csv",
     },
 ]
 
 
-# ───────────────────────────────────────────────────────────────────────
-# Tools — what the LLM can invoke
-# ───────────────────────────────────────────────────────────────────────
+def _read_artifact(name: str, path: str) -> str:
+    file = ROOT / path
+    if not file.exists():
+        raise ResourceError(
+            f"{name} is not built yet: {path} is missing. "
+            "Run `python scripts/build_people_analytics.py` first."
+        )
+    return file.read_text(encoding="utf-8")
 
-TOOLS = [
-    {
-        "name": "hr.who_is_at_risk",
-        "description": (
-            "Return employees with retention-risk above a threshold. "
-            "Use when the user asks about flight risk, attrition, or "
-            "who to schedule a 1:1 with."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "threshold": {"type": "number", "default": 0.65, "minimum": 0, "maximum": 1},
-                "team_id": {"type": "string", "description": "Optional team filter (e.g. T01)."},
-            },
-        },
-    },
-    {
-        "name": "hr.team_health",
-        "description": "Return team-level health cluster + recommended actions.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "team_id": {"type": "string"},
-            },
-            "required": ["team_id"],
-        },
-    },
-    {
-        "name": "hr.compliance_gaps",
-        "description": (
-            "Return employees whose certifications are expired or expiring "
-            "within N days. Use for any 'who needs renewal' question."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "within_days": {"type": "integer", "default": 30},
-                "cert_type": {
-                    "type": "string",
-                    "enum": ["medical", "safety", "first_aid", "management", "any"],
-                    "default": "any",
-                },
-            },
-        },
-    },
-    {
-        "name": "hr.upcoming_calendar",
-        "description": "Return calendar events in the next N days, optionally filtered by category.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "days": {"type": "integer", "default": 14, "maximum": 30},
-                "category": {
-                    "type": "string",
-                    "enum": ["all_hands", "training", "review", "leave", "onboarding", "interview"],
-                },
-            },
-        },
-    },
-]
-
-
-# ───────────────────────────────────────────────────────────────────────
-# Resource + tool implementations
-# ───────────────────────────────────────────────────────────────────────
 
 def read_resource(uri: str) -> str:
-    """Resolve an `hr://...` URI to the on-disk artifact."""
+    """Resolve an `hr://...` URI to the text of its artifact."""
     for r in RESOURCES:
         if r["uri"] == uri:
-            path = ROOT / r["path"]
-            if not path.exists():
-                raise FileNotFoundError(
-                    f"{uri} is not built yet: {r['path']} is missing. "
-                    "Run `python scripts/build_people_analytics.py` first."
-                )
-            return path.read_text(encoding="utf-8")
-    raise KeyError(f"Unknown resource URI: {uri}")
+            return _read_artifact(uri, r["path"])
+    raise ResourceError(f"Unknown resource URI: {uri}")
 
 
-def tool_who_is_at_risk(*, threshold: float = 0.65, team_id: str | None = None) -> list[dict]:
-    data = json.loads(read_resource("hr://attrition"))
-    rows = [r for r in data["records"] if r["risk_score"] >= threshold]
-    if team_id:
+def _records(uri: str) -> list[dict[str, Any]]:
+    return json.loads(read_resource(uri))["records"]
+
+
+def _check_team(team_id: str) -> None:
+    known = sorted(r["team_id"] for r in _records("hr://teams"))
+    if team_id not in known:
+        raise ToolError(f"Unknown team_id: {team_id}. Known teams: {', '.join(known)}")
+
+
+TeamId = Annotated[str, Field(description="Team id, e.g. T01.")]
+
+
+def who_is_at_risk(
+    threshold: Annotated[float, Field(ge=0, le=1, description="Lowest risk score to include.")] = 0.65,
+    team_id: TeamId | None = None,
+) -> list[dict[str, Any]]:
+    """Employees whose retention-risk score is at or above a threshold, highest first.
+
+    Use for flight risk, attrition, or who to schedule a 1:1 with. The score marks
+    how unusual a profile is, not the probability that the person leaves."""
+    rows = [r for r in _records("hr://attrition") if r["risk_score"] >= threshold]
+    if team_id is not None:
+        _check_team(team_id)
         rows = [r for r in rows if r["team_id"] == team_id]
     return sorted(rows, key=lambda r: -r["risk_score"])
 
 
-def tool_team_health(*, team_id: str) -> dict:
-    data = json.loads(read_resource("hr://teams"))
-    for r in data["records"]:
-        if r["team_id"] == team_id:
-            return r
-    raise KeyError(f"Unknown team_id: {team_id}")
+def team_health(team_id: TeamId) -> dict[str, Any]:
+    """One team's health bucket, the metrics behind it and its recommended actions."""
+    _check_team(team_id)
+    return next(r for r in _records("hr://teams") if r["team_id"] == team_id)
 
 
-def tool_compliance_gaps(*, within_days: int = 30, cert_type: str = "any") -> list[dict]:
-    data = json.loads(read_resource("hr://compliance"))
-    out: list[dict] = []
-    for r in data["records"]:
-        for c in r["certifications"]:
-            d = c.get("days_until_expiry")
-            if d is None:
-                continue
-            if d > within_days:
-                continue
-            if cert_type != "any" and cert_type.lower() not in c["kind"].lower():
-                continue
-            out.append({"emp_id": r["emp_id"], "name": r["full_name"], **c})
-    return sorted(out, key=lambda r: r["days_until_expiry"])
+def compliance_gaps(
+    within_days: Annotated[int, Field(ge=0, description="Days after the data's date.")] = 30,
+    cert_type: Literal["medical", "safety", "first_aid", "management", "any"] = "any",
+) -> list[dict[str, Any]]:
+    """Certifications already expired or expiring within N days, most overdue first.
+
+    Use for any "who needs renewal" question. Negative days mean already expired."""
+    wanted = "" if cert_type == "any" else cert_type.replace("_", " ")
+    out = [
+        {"emp_id": r["emp_id"], "full_name": r["full_name"], **c}
+        for r in _records("hr://compliance")
+        for c in r["certifications"]
+        if c["days_until_expiry"] is not None
+        and c["days_until_expiry"] <= within_days
+        and wanted in c["kind"].lower()
+    ]
+    return sorted(out, key=lambda c: c["days_until_expiry"])
 
 
-def tool_upcoming_calendar(*, days: int = 14, category: str | None = None) -> list[dict]:
-    data = json.loads(read_resource("hr://calendar"))
-    out: list[dict] = []
-    for day in data["days"][:days]:
-        for ev in day["events"]:
-            if category and ev["category"] != category:
-                continue
-            out.append({"date": day["iso_date"], **ev})
-    return out
+def upcoming_calendar(
+    days: Annotated[int, Field(ge=1, le=14, description="Days from the data's date.")] = 14,
+    category: Literal["all_hands", "training", "review", "leave", "onboarding", "interview"] | None = None,
+) -> list[dict[str, Any]]:
+    """HR calendar events in the first N days of the window, optionally of one category."""
+    window = json.loads(read_resource("hr://calendar"))["days"][:days]
+    return [
+        {"date": day["iso_date"], **event}
+        for day in window
+        for event in day["events"]
+        if category is None or event["category"] == category
+    ]
 
 
-# ───────────────────────────────────────────────────────────────────────
-# Server entry point (sketch)
-# ───────────────────────────────────────────────────────────────────────
+TOOLS = {
+    "hr_who_is_at_risk": who_is_at_risk,
+    "hr_team_health": team_health,
+    "hr_compliance_gaps": compliance_gaps,
+    "hr_upcoming_calendar": upcoming_calendar,
+}
 
-def main() -> None:
-    """Sketch of the stdio MCP server. Uncomment + adapt when wiring real MCP.
 
-    The shape below matches the official MCP Python SDK pattern.
-    """
-    print("[mcp_server] Documentation stub — not wired into the demo pipeline.")
-    print(f"[mcp_server] Resources exposed: {len(RESOURCES)}")
-    print(f"[mcp_server] Tools exposed:     {len(TOOLS)}")
-    print("[mcp_server] To enable: pip install mcp, then uncomment the SDK imports + wire to stdio_server().")
+def build_server() -> MCPServer:
+    """The server with every resource and tool registered.
 
-    # Reference flow once the SDK is wired:
-    #
-    # server = Server("hr-dashboard")
-    #
-    # @server.list_resources()
-    # async def list_resources() -> list[Resource]:
-    #     return [Resource(**r) for r in RESOURCES]
-    #
-    # @server.read_resource()
-    # async def read(uri: str) -> str:
-    #     return read_resource(uri)
-    #
-    # @server.list_tools()
-    # async def list_tools() -> list[Tool]:
-    #     return [Tool(**t) for t in TOOLS]
-    #
-    # @server.call_tool()
-    # async def call_tool(name: str, arguments: dict) -> list[TextContent]:
-    #     dispatch = {
-    #         "hr.who_is_at_risk":    tool_who_is_at_risk,
-    #         "hr.team_health":       tool_team_health,
-    #         "hr.compliance_gaps":   tool_compliance_gaps,
-    #         "hr.upcoming_calendar": tool_upcoming_calendar,
-    #     }
-    #     result = dispatch[name](**arguments)
-    #     return [TextContent(type="text", text=json.dumps(result, indent=2))]
-    #
-    # async with stdio_server() as (read_stream, write_stream):
-    #     await server.run(read_stream, write_stream, server.create_initialization_options())
+    The data is a snapshot, so its date goes into the instructions and into each tool's
+    description: a client may show the model only the second."""
+    overview = json.loads(_read_artifact("The dataset", "data/overview.json"))
+    as_of = f"Data as of {overview['build_date']}; count days from that date, not from today."
+    server = MCPServer(
+        "hr-analytics",
+        instructions=f"Read-only HR analytics for a fictional company. {as_of}",
+        log_level="WARNING",
+    )
+    for r in RESOURCES:
+        server.resource(
+            r["uri"], name=r["name"], description=r["description"], mime_type=r["mime_type"]
+        )(partial(read_resource, r["uri"]))
+    for name, fn in TOOLS.items():
+        server.tool(
+            name=name,
+            description=f"{fn.__doc__}\n\n{as_of}",
+            annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
+        )(fn)
+    return server
 
 
 if __name__ == "__main__":
-    main()
+    build_server().run("stdio")

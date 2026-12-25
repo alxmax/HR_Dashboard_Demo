@@ -6,3 +6,4 @@ requirements/
 sample_data/
 run_people_pipeline.bat
 .env*
+.mcp.json

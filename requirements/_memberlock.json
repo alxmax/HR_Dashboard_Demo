@@ -10,7 +10,7 @@
       "db/migrate.py": "3e1822505c30a8d8ed91e97f50a533a382ea0bc319e51f4fcf28c1e0f57a61c9"
     },
     "MCP-SERVER-009": {
-      "scripts/mcp_server.py": "79d59a596cead866dd4ca27f2834a712178a86f164e27e6fc1466fb654480f67"
+      "scripts/mcp_server.py": "89a3ea41c906003e88eec917b17c7570d423a52f3f7a882da767287def12112e"
     },
     "PIPE-ATTRITION-003": {
       "scripts/attrition_model.py": "657401628b7d3c8fb42cba5e44771d1c5208783a32d559bcdb8becf29ac9688b",
@@ -46,7 +46,7 @@
       "simulator/src/teams.rs": "c24d6f4050f4a7e715b995b38f825f4626654d6b17aded7fe219bf9acf58e5ae"
     },
     "SIM-DASHBOARD-015": {
-      "dashboard_demo.html": "d79ffba1bdee761bf1df51d37382f88f1f09b16dec0eb438751a303d181517e4",
+      "dashboard_demo.html": "382f8f9cf9df248203e9f6665f46c9782c86951a61623b18a7b37b92af5303b0",
       "scripts/embed_wasm.py": "2441b24606ba7d9255f85e2d969688b4584fd8c7cc277c5eb60dd93dcda5399e"
     },
     "SIM-SCORE-014": {
